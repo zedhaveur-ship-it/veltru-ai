@@ -1,0 +1,1618 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9eef7">
+<title>Veltru Ai</title>
+<meta name="description" content="Veltru Ai — ask anything, get clear answers fast.">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="preload" as="image" href="logo-v.png">
+<link rel="preload" as="image" href="logo-shards.png">
+<link rel="preload" as="image" href="logo-v-outline.png">
+<link rel="preload" as="image" href="logo-ink.png">
+<style>
+  :root {
+    --ink: #0f1115;
+    --muted: #8a8fa0;
+    --line: #e8e9ef;
+    --lav: #f4f0ff;
+    --violet: #9b7bff;
+    --violet-d: #7a5cf0;
+    --radius: 22px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: #e9eef7;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+  .i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ---------- Background ---------- */
+  .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #e9eef7; }
+  .bg svg { width: 100%; height: 100%; display: block; }
+  /* Optional: drop your own image in the repo as background.jpg and it shows on top automatically */
+  .bg .photo { position: absolute; inset: 0; background: url("background.jpg") center / cover no-repeat; }
+  .blob { animation: drift 24s ease-in-out infinite alternate; }
+  .blob.b2 { animation-duration: 30s; animation-direction: alternate-reverse; }
+  .blob.b3 { animation-duration: 36s; }
+  @keyframes drift { from { transform: translate(-30px, 12px); } to { transform: translate(40px, -18px); } }
+  @media (prefers-reduced-motion: reduce) { .blob { animation: none; } }
+
+  /* ---------- Shell ---------- */
+  .shell {
+    position: relative; z-index: 1;
+    /* 16:9 landscape panel (like a 1920x1080 screen) that always fits inside the window */
+    width: min(calc(100vw - 48px), calc((100dvh - 48px) * 16 / 9), 1872px); aspect-ratio: 16 / 9; margin: 24px auto;
+    display: grid; grid-template-columns: 300px 1fr; gap: 16px; padding: 16px;
+    background: rgba(255,255,255,.6);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,.75);
+    border-radius: 30px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.28);
+    transition: grid-template-columns .25s ease;
+  }
+  .shell.collapsed { grid-template-columns: 0 1fr; gap: 0; }
+  .shell.collapsed .sidebar { opacity: 0; pointer-events: none; overflow: hidden; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar { display: flex; flex-direction: column; min-width: 0; padding: 4px 4px 0; transition: opacity .2s; }
+  .side-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 14px; }
+  .brand { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 1.05rem; }
+  .mark { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; overflow: hidden;
+    background: #fff; border: 1px solid rgba(0,0,0,.07); box-shadow: 0 4px 14px rgba(20,30,70,.14); }
+  .mark img { width: 100%; height: 100%; display: block; object-fit: contain; }
+  .icon-btn { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #555b6e; }
+  .icon-btn:hover { background: rgba(0,0,0,.06); }
+  .btn-dark { background: var(--ink); color: #fff; border-radius: 12px; padding: 0 16px; height: 38px; font-weight: 600; font-size: .9rem; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-dark:hover { background: #262a33; }
+  .new-chat { width: 100%; height: 44px; border-radius: 14px; }
+  .search { margin: 12px 0 8px; position: relative; }
+  .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); width: 16px; height: 16px; }
+  .search input { width: 100%; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: #fff; padding: 0 44px 0 36px; font: inherit; font-size: .88rem; outline: none; }
+  .search input:focus { border-color: var(--violet); }
+  .kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: .7rem; color: var(--violet-d); background: #ece6ff; border-radius: 6px; padding: 2px 6px; }
+  .nav { display: flex; flex-direction: column; gap: 2px; margin: 6px 0 10px; }
+  .nav button { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 10px; border-radius: 10px; font-size: .92rem; color: #2a2e3a; text-align: left; }
+  .nav button:hover { background: rgba(0,0,0,.05); }
+  .history { flex: 1; overflow-y: auto; margin: 0 -4px; padding: 6px 4px; border-top: 1px solid rgba(0,0,0,.06); }
+  .group { font-size: .72rem; color: var(--muted); padding: 12px 8px 4px; }
+  .item { display: block; width: 100%; text-align: left; padding: 8px 8px; border-radius: 9px; font-size: .86rem; color: #3a3f4d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item:hover, .item.active { background: rgba(0,0,0,.06); }
+  .empty { color: var(--muted); font-size: .84rem; padding: 14px 8px; }
+  .user { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin: 8px 0 4px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; color: #fff; background: linear-gradient(135deg, #2a2e3a, #0f1115); }
+  .user .who { flex: 1; min-width: 0; line-height: 1.25; }
+  .user .who b { display: block; font-size: .85rem; }
+  .user .who span { font-size: .74rem; color: var(--muted); }
+
+  /* ---------- Main ---------- */
+  .main { position: relative; background: #fff; border-radius: var(--radius); display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; gap: 10px; }
+  .top-left, .top-right { display: flex; align-items: center; gap: 8px; }
+  .menu-btn { display: none; }
+  .shell.collapsed .menu-btn { display: grid; }
+  .model { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 11px; height: 36px; padding: 0 10px; font-weight: 600; font-size: .88rem; }
+  .model .mark { width: 28px; height: 28px; border-radius: 8px; box-shadow: none; }
+  .model .i { width: 14px; height: 14px; color: var(--muted); }
+  .btn-outline { height: 36px; border: 1px solid var(--line); border-radius: 11px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; font-size: .86rem; font-weight: 500; }
+  .btn-outline:hover { background: #f6f6f9; }
+  .btn-outline.sq { padding: 0; width: 36px; justify-content: center; }
+  .top-right .btn-dark { height: 36px; border-radius: 11px; }
+
+  .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; justify-content: safe center; gap: 18px; padding: 10px 26px 56px; overflow-y: auto; }
+  .stage > * { width: 100%; max-width: 720px; }
+  .hero { text-align: center; }
+  /* the hero logo (your V); its white background melts into the white card */
+  .orb { display: block; width: 112px; height: 112px; margin: 0 auto 6px; object-fit: contain; mix-blend-mode: multiply; animation: float 6s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  .hello { font-size: 1.55rem; font-weight: 600; background: linear-gradient(90deg, #c3b0ff, #9b7bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .headline { font-size: clamp(1.6rem, 4.6vw, 2.2rem); font-weight: 600; letter-spacing: -.5px; line-height: 1.2; margin-top: 2px; }
+
+  .messages { display: none; flex: 1; min-height: 0; overflow-y: auto; flex-direction: column; gap: 12px; padding: 6px 2px; }
+  .msg { max-width: min(85%, 960px); padding: 11px 15px; border-radius: 16px; font-size: .96rem; line-height: 1.55; white-space: pre-wrap; word-wrap: break-word; }
+  .msg.bot { align-self: flex-start; background: #f4f4f8; border-bottom-left-radius: 5px; }
+  .msg.user { display: block; align-self: flex-end; background: var(--ink); color: #fff; border-bottom-right-radius: 5px; }
+  .msg { animation: msgIn .35s ease backwards; }
+  .msg.typing { padding: 15px 16px; }
+  .dots { display: inline-flex; align-items: center; gap: 5px; height: 10px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: #a5a9ba; animation: dot 1.1s infinite ease-in-out; }
+  .dots i:nth-child(2) { animation-delay: .15s; }
+  .dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes dot { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-5px); opacity: 1; } }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } }
+  .msg.bot.md { white-space: normal; }
+  .msg.bot.error { color: #b3261e; background: #fdeceb; }
+  .msg p { margin: 0 0 .6em; }
+  .msg p:last-child { margin-bottom: 0; }
+  .msg ul, .msg ol { margin: .2em 0 .6em 1.25em; }
+  .msg li { margin: .15em 0; }
+  .msg pre { background: #0f1115; color: #e8eaf2; border-radius: 10px; padding: 10px 12px; overflow-x: auto; margin: .5em 0; font-size: .85em; line-height: 1.5; white-space: pre; }
+  .msg code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: rgba(0,0,0,.07); padding: 1px 5px; border-radius: 5px; font-size: .9em; }
+  .msg pre code { background: none; padding: 0; }
+  .main.chatting .hero, .main.chatting .cards { display: none; }
+  .main.chatting .messages { display: flex; }
+  .main.chatting .stage { justify-content: flex-end; gap: 14px; }
+
+  .composer { border: 1px solid var(--line); border-radius: 18px; background: #fff; box-shadow: 0 10px 34px rgba(120,100,200,.09); position: relative; }
+  .composer textarea { display: block; width: 100%; border: none; outline: none; resize: none; font: inherit; font-size: .98rem; padding: 16px 18px 6px; background: transparent; max-height: 140px; }
+  /* photo preview above the text box, and photos inside chat bubbles */
+  /* fingers need bigger buttons (phones, including "Desktop site" mode) */
+  @media (pointer: coarse) and (min-width: 821px) { .tool, .send, .pill { min-width: 44px; min-height: 44px; } }
+  .attach { display: flex; align-items: center; gap: 12px; padding: 12px 14px 0; }
+  .attach[hidden] { display: none; }
+  .attach img { width: 60px; height: 60px; border-radius: 12px; object-fit: cover; border: 1px solid var(--line); flex: none; }
+  .attach span { flex: 1; min-width: 0; font-size: .84rem; color: #4a4f60; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .attach button { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #f0f0f5; color: #555b6e; flex: none; }
+  .attach button:hover { background: #e4e4ec; }
+  .msg-img { display: block; max-width: min(100%, 300px); max-height: 240px; border-radius: 12px; margin: 0 0 8px; object-fit: cover; }
+  /* pictures the AI creates */
+  .msg.pic { white-space: normal; padding: 10px; width: fit-content; max-width: min(100%, 480px); }
+  .gen-img { display: block; width: min(100%, 440px); aspect-ratio: 1; height: auto; border-radius: 12px; background: #ececf3; object-fit: cover; }
+  .pic-meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-top: 8px; font-size: .8rem; color: var(--muted); max-width: 440px; }
+  .pic-prompt { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
+  .dl { flex: none; color: var(--violet-d); font-weight: 600; text-decoration: none; }
+  .dl:hover { text-decoration: underline; }
+  .img-skel { width: min(320px, 62vw); aspect-ratio: 1; border-radius: 14px; background: linear-gradient(100deg, #ececf3 30%, #f8f8fc 50%, #ececf3 70%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; }
+  .img-cap { font-size: .84rem; color: var(--muted); margin-top: 8px; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .img-skel { animation: none; } }
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 10px; }
+  .bar-l, .bar-r { display: flex; align-items: center; gap: 6px; }
+  .lbl-short { display: none; }
+  @media (max-width: 480px) { .lbl-long { display: none; } .lbl-short { display: inline; } }
+  @media (max-width: 350px) { .lbl-short { display: none; } #deep { padding: 0; width: 34px; justify-content: center; } }
+  .pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; white-space: nowrap; flex: none; border-radius: 10px; border: 1px solid var(--line); font-size: .85rem; font-weight: 500; color: #4a4f60; background: #fff; }
+  .pill.on { background: #eee8ff; border-color: #cfc0ff; color: var(--violet-d); }
+  .tool { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #6a6f80; }
+  .tool:hover { background: #f3f3f7; }
+  .tool.on { color: var(--violet-d); background: #eee8ff; }
+  .send { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    background: radial-gradient(circle at 34% 30%, #d9ccff 0, #a98bff 55%, #7a5cf0 100%); box-shadow: 0 4px 14px rgba(122,92,240,.45); }
+  .send:disabled { opacity: .5; cursor: default; }
+  .strip { display: flex; align-items: center; justify-content: space-between; background: var(--lav); border-radius: 0 0 17px 17px; padding: 8px 12px; font-size: .84rem; color: #4a4f60; }
+  .strip .link { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; }
+  .strip .link:hover { background: rgba(122,92,240,.1); }
+  .strip .link .i { width: 15px; height: 15px; color: var(--violet-d); }
+  .strip .file { background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 4px 10px; }
+  .popover { display: none; position: absolute; left: 10px; bottom: calc(100% - 8px); transform: translateY(100%); }
+  .pop { display: none; position: absolute; left: 8px; bottom: 44px; z-index: 5; width: min(300px, calc(100% - 16px)); background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.14); padding: 6px; }
+  .pop.open { display: block; }
+  .pop button { display: block; width: 100%; text-align: left; padding: 9px 10px; border-radius: 9px; font-size: .86rem; }
+  .pop button:hover { background: var(--lav); }
+
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .card { text-align: left; border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #fff; transition: transform .15s, box-shadow .15s; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0,0,0,.07); }
+  .card .ci { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: #f3f1fb; color: #55506e; margin-bottom: 10px; }
+  .card b { display: block; font-size: .9rem; margin-bottom: 3px; }
+  .card span { display: block; font-size: .78rem; color: var(--muted); line-height: 1.45; }
+
+  .foot { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: .74rem; color: var(--muted); pointer-events: none; padding: 0 70px; }
+  .float { position: absolute; right: 16px; bottom: 14px; display: flex; gap: 8px; }
+  .float button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; color: #555b6e; }
+  .float button:hover { background: #f6f6f9; }
+
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: .86rem; opacity: 0; pointer-events: none; transition: all .25s; z-index: 50; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .scrim { display: none; }
+
+  /* ---------- Desktop: centre the panel on the screen ---------- */
+  @media (min-width: 821px) {
+    body { display: flex; }
+    .shell { margin: auto; }
+    .stage > * { max-width: 1120px; }          /* wide chat box on desktop (was 720px) */
+  }
+
+  /* ---------- Wide / desktop ---------- */
+  @media (min-width: 1000px) {
+    .stage { padding-left: 32px; padding-right: 32px; }
+    .orb { width: 150px; height: 150px; }
+    .hello { font-size: 1.8rem; }
+    .headline { font-size: 2.6rem; }
+    .composer textarea { font-size: 1.05rem; padding: 20px 22px 8px; min-height: 72px; }
+    .card { padding: 18px; }
+    .card b { font-size: 1rem; }
+    .card span { font-size: .85rem; }
+    .msg { font-size: 1rem; }
+    .nav button, .item { font-size: .95rem; }
+  }
+
+  /* ---------- Full HD (1920x1080): roomier and bigger ---------- */
+  @media (min-width: 1700px) and (min-height: 940px) {
+    .shell { grid-template-columns: 340px 1fr; padding: 20px; gap: 20px; border-radius: 36px; }
+    .stage > * { max-width: 1340px; }
+    .orb { width: 176px; height: 176px; }
+    .hello { font-size: 2.1rem; }
+    .headline { font-size: 3.2rem; }
+    .composer textarea { font-size: 1.2rem; min-height: 96px; }
+    .card { padding: 22px; }
+    .card b { font-size: 1.1rem; }
+    .card span { font-size: .95rem; }
+    .msg { font-size: 1.08rem; }
+    .nav button, .item { font-size: 1rem; }
+  }
+
+  /* ---------- Laptop-height windows (about 700-790px tall): slightly tighter ---------- */
+  @media (min-width: 1101px) and (max-height: 790px) {
+    .stage { gap: 14px; padding-bottom: 48px; }
+    .orb { width: 88px; height: 88px; }
+    .hello { font-size: 1.5rem; }
+    .headline { font-size: 2.1rem; }
+    .composer textarea { padding: 14px 18px 6px; font-size: 1rem; min-height: 56px; }
+    .card { padding: 13px 14px; }
+  }
+
+  /* ---------- Small or short desktop windows (and phones in "desktop site" mode): compact so nothing is cut off ---------- */
+  @media (min-width: 821px) and (max-width: 1100px), (min-width: 821px) and (max-height: 650px) {
+    .shell { grid-template-columns: 220px 1fr; padding: 12px; gap: 12px; border-radius: 24px; }
+    .topbar { padding: 8px 14px; }
+    .stage { gap: 12px; padding: 0 16px 40px; }
+    .orb { width: 64px; height: 64px; margin-bottom: 0; }
+    .hello { font-size: 1.1rem; }
+    .headline { font-size: 1.7rem; }
+    .composer textarea { padding: 12px 16px 4px; font-size: .95rem; min-height: 0; }
+    .card { padding: 10px 12px; }
+    .card .ci { display: none; }
+    .attach { padding-top: 8px; }
+    .attach img { width: 44px; height: 44px; }
+    .card b { font-size: .88rem; }
+    .card span { font-size: .76rem; }
+  }
+  /* Short windows (a phone turned sideways, or "Desktop site" mode): use the whole screen instead of a strict 16:9 box, so the chat stays wide */
+  @media (min-width: 821px) and (max-height: 650px) {
+    .shell { width: min(calc(100vw - 20px), calc((100dvh - 20px) * 2.4)); height: calc(100dvh - 20px); aspect-ratio: auto; }
+  }
+  @media (min-width: 821px) and (max-height: 520px) {
+    .shell { grid-template-columns: 200px 1fr; }
+    .nav, .orb, .hello, .cards, .foot { display: none; }
+    .headline { font-size: 1.4rem; }
+  }
+
+  /* ---------- Mobile ---------- */
+  @media (max-width: 820px) {
+    body { background: #fff; }
+    .shell { margin: 0; width: 100%; height: 100dvh; max-width: none; padding: 0; display: block; border-radius: 0; border: none; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+    .main { height: 100%; border-radius: 0; }
+    .sidebar { position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: 290px; max-width: 86vw; background: #f6f6f9; padding: 14px 12px; transform: translateX(-105%); transition: transform .25s ease; box-shadow: 10px 0 40px rgba(0,0,0,.2); opacity: 1 !important; pointer-events: auto !important; }
+    .shell.drawer .sidebar { transform: none; }
+    .shell.drawer .scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; }
+    .menu-btn { display: grid !important; }
+    .shell.collapsed { display: block; }
+    .btn-outline.hide-m, .model span { display: none; }
+    #imgMode { padding: 0; width: 34px; justify-content: center; }
+    #imgMode .lbl { display: none; }
+    .topbar { padding: 10px 12px; }
+    .stage { padding: 6px 14px 64px; }
+    .cards { grid-template-columns: 1fr; gap: 8px; }
+    .card { display: flex; gap: 12px; align-items: center; padding: 10px 12px; }
+    .card .ci { margin: 0; flex: none; }
+    .orb { width: 104px; height: 104px; }
+    .foot { padding: 0 60px; }
+  }
+
+  /* ---------- Opening intro (your V animation) ---------- */
+  :root { --intro-bg: #fff; }
+  #intro { position: fixed; inset: 0; z-index: 2147483000; background: var(--intro-bg); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; contain: strict; cursor: pointer;
+    animation: introFailsafe 0s 12s forwards; }                      /* safety net: the intro can never cover the app for more than 12 seconds */
+  #intro[hidden] { display: none; }
+  #intro-fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+  html.intro-running #shell { pointer-events: none; }
+  html.intro-running { overflow: hidden; }
+  #shell[data-intro-fade] { animation: shellFailsafe 0s 12s forwards; }
+  @keyframes introFailsafe { to { visibility: hidden; pointer-events: none; } }
+  @keyframes shellFailsafe { to { opacity: 1; } }
+</style>
+</head>
+<body>
+
+<!-- Opening intro (canvas animation, see the script at the bottom) -->
+<div id="intro" role="presentation" aria-hidden="true"><canvas id="intro-fx"></canvas></div>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13h4l2 3h4l2-3h4"/><path d="m4 13 2-8h12l2 8v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></symbol>
+    <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+    <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="m8 7 1.5-3h5L16 7"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21 11-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></symbol>
+    <symbol id="i-pie" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M12 3v9h9"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-lang" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/></symbol>
+  </defs>
+</svg>
+
+<!-- Soft blue gradient background (background.jpg sits on top; the drawn blobs are the fallback) -->
+<div class="bg" aria-hidden="true">
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="blurXL" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="55"/></filter>
+      <filter id="blurL" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="36"/></filter>
+      <filter id="blurM" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
+      <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f8faff"/>
+        <stop offset="1" stop-color="#e2e9f4"/>
+      </linearGradient>
+    </defs>
+    <rect width="1600" height="900" fill="url(#sky)"/>
+
+    <g class="blob b2">
+      <ellipse cx="140" cy="740" rx="430" ry="270" fill="#5d7698" filter="url(#blurXL)"/>
+      <ellipse cx="300" cy="860" rx="240" ry="140" fill="#3b5780" filter="url(#blurXL)"/>
+    </g>
+    <g class="blob">
+      <path d="M120 -80 C 140 130 330 190 560 120 C 760 60 900 90 1010 -20 L 1010 -140 Z" fill="#6a82a4" filter="url(#blurL)"/>
+    </g>
+    <g class="blob b3">
+      <path d="M1170 330 C 1250 250 1450 230 1680 260 L 1680 720 C 1500 700 1400 600 1300 560 C 1190 520 1100 410 1170 330 Z" fill="#b6c2d5" filter="url(#blurM)"/>
+    </g>
+    <g class="blob b2">
+      <path d="M700 560 C 700 470 860 430 1020 470 C 1190 510 1290 650 1230 800 C 1170 940 880 970 740 880 C 650 830 700 650 700 560 Z" fill="#14325a" filter="url(#blurL)"/>
+    </g>
+    <ellipse cx="760" cy="300" rx="520" ry="150" fill="#ffffff" opacity=".75" filter="url(#blurXL)"/>
+  </svg>
+  <div class="photo"></div>
+</div>
+
+<div class="shell" id="shell" data-intro-fade>
+  <div class="scrim" id="scrim"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="side-head">
+      <div class="brand">
+        <div class="mark"><img src="logo.png" alt="" width="38" height="38"></div>
+        Veltru Ai
+      </div>
+      <button class="icon-btn" id="collapse" title="Close sidebar" aria-label="Close sidebar"><svg class="i"><use href="#i-sidebar"/></svg></button>
+    </div>
+
+    <button class="btn-dark new-chat" id="newChat"><svg class="i"><use href="#i-plus"/></svg> New chat</button>
+
+    <div class="search">
+      <svg class="i"><use href="#i-search"/></svg>
+      <input id="search" type="text" placeholder="Search" autocomplete="off">
+      <span class="kbd">Ctrl K</span>
+    </div>
+
+    <nav class="nav">
+      <button data-soon="Explore"><svg class="i"><use href="#i-compass"/></svg> Explore</button>
+      <button data-soon="Library"><svg class="i"><use href="#i-book"/></svg> Library</button>
+      <button data-soon="Files"><svg class="i"><use href="#i-inbox"/></svg> Files</button>
+      <button data-soon="History"><svg class="i"><use href="#i-history"/></svg> History</button>
+    </nav>
+
+    <div class="history" id="history"></div>
+
+    <div class="user">
+      <div class="avatar">G</div>
+      <div class="who"><b>Guest</b><span>Sign in to sync chats</span></div>
+      <button class="icon-btn" data-soon="Sign in" title="Sign in" aria-label="Sign in"><svg class="i"><use href="#i-logout"/></svg></button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main" id="main">
+    <div class="topbar">
+      <div class="top-left">
+        <button class="icon-btn menu-btn" id="menu" aria-label="Open sidebar"><svg class="i"><use href="#i-menu"/></svg></button>
+        <button class="model" data-soon="More models">
+          <div class="mark"><img src="logo.png" alt="" width="28" height="28"></div>
+          <span>Veltru</span>
+          <svg class="i"><use href="#i-chev"/></svg>
+        </button>
+      </div>
+      <div class="top-right">
+        <button class="btn-outline sq" id="del" title="Delete chat" aria-label="Delete chat"><svg class="i"><use href="#i-trash"/></svg></button>
+        <button class="btn-outline sq" id="copyLink" title="Copy link" aria-label="Copy link"><svg class="i"><use href="#i-link"/></svg></button>
+        <button class="btn-outline hide-m" id="export"><svg class="i"><use href="#i-download"/></svg> Export chat</button>
+        <button class="btn-dark" data-soon="Upgrade">Upgrade</button>
+      </div>
+    </div>
+
+    <section class="stage">
+      <div class="hero">
+        <img class="orb" src="logo.png" alt="Veltru Ai logo" width="150" height="150">
+        <div class="hello">Hello there</div>
+        <h1 class="headline">How can I assist you today?</h1>
+      </div>
+
+      <div class="messages" id="messages" aria-live="polite"></div>
+
+      <div class="composer">
+        <div class="attach" id="attachPrev" hidden>
+          <img id="attachThumb" alt="Attached photo">
+          <span id="attachName"></span>
+          <button type="button" id="attachX" title="Remove photo" aria-label="Remove photo"><svg class="i"><use href="#i-x"/></svg></button>
+        </div>
+        <textarea id="prompt" rows="1" placeholder="Ask me anything..."></textarea>
+        <div class="bar">
+          <div class="bar-l">
+            <button class="pill" id="deep" type="button"><svg class="i"><use href="#i-apps"/></svg> <span class="lbl-long">Deeper Research</span><span class="lbl-short">Research</span></button>
+            <button class="tool" id="think" type="button" title="Think step by step" aria-label="Think step by step"><svg class="i"><use href="#i-bulb"/></svg></button>
+            <button class="pill" id="imgMode" type="button" title="Create an image" aria-label="Create an image" aria-pressed="false"><svg class="i"><use href="#i-image"/></svg> <span class="lbl">Create image</span></button>
+          </div>
+          <div class="bar-r">
+            <button class="tool" id="imgBtn" type="button" title="Add a photo to ask about" aria-label="Add a photo to ask about"><svg class="i"><use href="#i-camera"/></svg></button>
+            <button class="tool" id="web" type="button" title="Search the web" aria-label="Search the web"><svg class="i"><use href="#i-globe"/></svg></button>
+            <button class="send" id="send" type="button" aria-label="Send"><svg class="i"><use href="#i-up"/></svg></button>
+          </div>
+        </div>
+        <div class="strip">
+          <button class="link" id="savedBtn" type="button"><svg class="i"><use href="#i-sparkle"/></svg> Saved prompts</button>
+          <span>
+            <button class="link" id="attachBtn" type="button"><svg class="i"><use href="#i-clip"/></svg> Attach file</button>
+          </span>
+        </div>
+        <div class="pop" id="pop">
+          <button type="button">Summarize this in 3 bullet points:</button>
+          <button type="button">Explain this like I'm 12:</button>
+          <button type="button">Write a short, friendly email about:</button>
+          <button type="button">Give me 5 ideas for:</button>
+        </div>
+        <input type="file" id="file" hidden>
+      </div>
+
+      <div class="cards">
+        <button class="card" data-fill="Summarize my notes into 5 clear bullet points:">
+          <div class="ci"><svg class="i"><use href="#i-pie"/></svg></div>
+          <div><b>Summarize Notes</b><span>Turn messy notes into 5 clear bullet points.</span></div>
+        </button>
+        <button class="card" data-fill="Brainstorm 5 catchy names for a new app about:">
+          <div class="ci"><svg class="i"><use href="#i-bulb"/></svg></div>
+          <div><b>Brainstorm Ideas</b><span>Get fresh names, taglines and concepts fast.</span></div>
+        </button>
+        <button class="card" data-fill="Fact-check this claim and explain your reasoning:">
+          <div class="ci"><svg class="i"><use href="#i-shield"/></svg></div>
+          <div><b>Check Facts</b><span>Test a claim and see the reasoning behind it.</span></div>
+        </button>
+      </div>
+    </section>
+
+    <div class="foot">Veltru Ai can make mistakes. Check important info.</div>
+    <div class="float">
+      <button data-soon="Language" aria-label="Language"><svg class="i"><use href="#i-lang"/></svg></button>
+      <button data-soon="Help" aria-label="Help"><svg class="i"><use href="#i-help"/></svg></button>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  // ====== SETTINGS ======
+  // Paste your Cloudflare Worker URL here, e.g. "https://veltru-ai.yourname.workers.dev"
+  // (the Worker code is in worker.js). Leave it empty to run in demo mode.
+  const API_URL = "https://veltru-ai.kylerkentpatrick28.workers.dev";
+  // ======================
+
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+  const shell = $("#shell"), main = $("#main"), msgs = $("#messages");
+  const prompt = $("#prompt"), sendBtn = $("#send");
+  const mobile = () => window.matchMedia("(max-width: 820px)").matches;
+
+  let chats = load();
+  let current = null, busy = false;
+  let deep = false, think = false, web = false, attached = null;
+
+  function load() { try { return JSON.parse(localStorage.getItem("veltru_chats") || "[]"); } catch (e) { return []; } }
+  // Full-size photos live in memory only (they are too big to store); a small thumbnail is saved with the chat.
+  function save() { try { localStorage.setItem("veltru_chats", JSON.stringify(chats, (k, v) => (k === "img" || k === "big") ? undefined : v)); } catch (e) {} }
+
+  // ---- toast ----
+  let tt;
+  function toast(text) {
+    const t = $("#toast");
+    t.textContent = text; t.classList.add("show");
+    clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800);
+  }
+  $$("[data-soon]").forEach(b => b.addEventListener("click", () => toast(b.dataset.soon + " is coming soon")));
+
+  // ---- sidebar ----
+  function toggleSidebar() {
+    if (mobile()) shell.classList.toggle("drawer");
+    else shell.classList.toggle("collapsed");
+  }
+  $("#collapse").addEventListener("click", toggleSidebar);
+  $("#menu").addEventListener("click", toggleSidebar);
+  $("#scrim").addEventListener("click", () => shell.classList.remove("drawer"));
+
+  // ---- history ----
+  function dayLabel(ts) {
+    const start = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diff = Math.round((start(new Date()) - start(new Date(ts))) / 86400000);
+    return diff <= 0 ? "Today" : diff === 1 ? "Yesterday" : "Earlier";
+  }
+  function renderHistory() {
+    const q = $("#search").value.trim().toLowerCase();
+    const list = $("#history");
+    list.innerHTML = "";
+    const items = chats.filter(c => c.title.toLowerCase().includes(q)).sort((a, b) => b.ts - a.ts);
+    if (!items.length) {
+      const p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = q ? "No matches." : "Your chats will appear here.";
+      list.appendChild(p);
+      return;
+    }
+    let last = "";
+    items.forEach(c => {
+      const l = dayLabel(c.ts);
+      if (l !== last) {
+        const h = document.createElement("div");
+        h.className = "group"; h.textContent = l; list.appendChild(h); last = l;
+      }
+      const b = document.createElement("button");
+      b.className = "item" + (current && current.id === c.id ? " active" : "");
+      b.textContent = c.title;
+      b.addEventListener("click", () => openChat(c.id));
+      list.appendChild(b);
+    });
+  }
+  $("#search").addEventListener("input", renderHistory);
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (shell.classList.contains("collapsed")) shell.classList.remove("collapsed");
+      $("#search").focus();
+    }
+  });
+
+  // ---- markdown (small and safe: everything is escaped first) ----
+  function esc(s) {
+    return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function md(src) {
+    const blocks = [];
+    let t = esc(src).replace(/```[\w-]*\n?([\s\S]*?)```/g, (m, code) => {
+      blocks.push("<pre><code>" + code.replace(/\n$/, "") + "</code></pre>");
+      return "@@B" + (blocks.length - 1) + "@@";
+    });
+    t = t.replace(/`([^`\n]+)`/g, "<code>$1</code>")
+         .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+         .replace(/(^|[\s(])\*([^*\s][^*\n]*)\*(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>");
+    const out = [];
+    let list = null;
+    const close = () => { if (list) { out.push("</" + list + ">"); list = null; } };
+    t.split("\n").forEach(line => {
+      let m;
+      if ((m = line.match(/^\s*[-*•]\s+(.*)/))) {
+        if (list !== "ul") { close(); out.push("<ul>"); list = "ul"; }
+        out.push("<li>" + m[1] + "</li>");
+      } else if ((m = line.match(/^\s*\d+[.)]\s+(.*)/))) {
+        if (list !== "ol") { close(); out.push("<ol>"); list = "ol"; }
+        out.push("<li>" + m[1] + "</li>");
+      } else {
+        close();
+        if (!line.trim()) return;
+        if (/^@@B\d+@@$/.test(line.trim())) out.push(line.trim());
+        else if (/^#{1,6}\s/.test(line)) out.push("<p><strong>" + line.replace(/^#{1,6}\s+/, "") + "</strong></p>");
+        else out.push("<p>" + line + "</p>");
+      }
+    });
+    close();
+    return out.join("").replace(/@@B(\d+)@@/g, (m, i) => blocks[+i]);
+  }
+
+  // ---- gradual reveal of a reply (looks like the AI is typing it out) ----
+  let revealer = null;
+  function finishReveal() { if (revealer) { const r = revealer; revealer = null; r(); } }
+  function reveal(el, full) {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tokens = full.match(/\S+\s*|\s+/g) || [full];
+    el.classList.add("md");
+    if (reduce || document.hidden || tokens.length < 2) { el.innerHTML = md(full); msgs.scrollTop = msgs.scrollHeight; return; }
+    const step = Math.max(1, Math.ceil(tokens.length / 150));   // long answers speed up, so it never drags
+    let i = 0, timer = null;
+    function paint(text) {
+      const open = (text.match(/```/g) || []).length % 2;       // close an unfinished code block for now
+      el.innerHTML = md(open ? text + "\n```" : text);
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+    function tick() {
+      i = Math.min(tokens.length, i + step);
+      if (i >= tokens.length) { revealer = null; paint(full); return; }
+      paint(tokens.slice(0, i).join(""));
+      timer = setTimeout(tick, 24);
+    }
+    revealer = () => { clearTimeout(timer); paint(full); };
+    tick();
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) finishReveal(); });
+
+  // ---- chat ----
+  function addMsg(cls, text, photo) {
+    const el = document.createElement("div");
+    el.className = "msg " + cls;
+    if (cls.indexOf("bot") === 0 && cls.indexOf("typing") === -1) { el.classList.add("md"); el.innerHTML = md(text); }
+    else if (cls.indexOf("typing") !== -1) el.innerHTML = '<span class="dots" role="status" aria-label="Veltru Ai is thinking"><i></i><i></i><i></i></span>';
+    else if (photo) {
+      const im = document.createElement("img");
+      im.className = "msg-img"; im.alt = "Attached photo";
+      im.addEventListener("load", () => { msgs.scrollTop = msgs.scrollHeight; });
+      im.src = photo;
+      el.appendChild(im);
+      if (text) el.appendChild(document.createTextNode(text));
+    }
+    else el.textContent = text;
+    msgs.appendChild(el);
+    msgs.scrollTop = msgs.scrollHeight;
+    return el;
+  }
+  function setChatting(on) { main.classList.toggle("chatting", on); }
+
+  // ---- photos: pick, shrink, preview ----
+  let attachJob = null;
+  function clearAttach() {
+    attached = null; attachJob = null; $("#file").value = "";
+    $("#attachPrev").hidden = true; $("#attachThumb").removeAttribute("src");
+  }
+  // Shrinks a photo so it uploads fast: longest side <= 1600px, JPEG. Also makes a tiny thumbnail for the chat history.
+  function readImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        try {
+          const draw = (max, q) => {
+            const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+            const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+            const c = document.createElement("canvas"); c.width = w; c.height = h;
+            const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+            return c.toDataURL("image/jpeg", q);
+          };
+          let full = draw(1600, .82);
+          if (full.length > 1500000) full = draw(1280, .7);
+          if (full.length > 1500000) full = draw(1024, .6);
+          resolve({ mime: "image/jpeg", data: full.split(",")[1], url: full, thumb: draw(240, .7) });
+        } catch (e) { reject(e); }
+        finally { URL.revokeObjectURL(url); }
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); reject(new Error("decode")); };
+      im.src = url;
+    });
+  }
+  function attachImage(file) {
+    if (!file) return;
+    const isImage = /^image\//.test(file.type) || /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(file.name || "");
+    if (!isImage) { toast("I can read photos and images for now, not other files yet"); return; }
+    const name = file.name || "photo";
+    const job = readImage(file).then(info => {
+      if (attachJob !== job) return;                 // removed or replaced while it was loading
+      attached = Object.assign({ name }, info);
+      $("#attachThumb").src = info.thumb; $("#attachName").textContent = name; $("#attachPrev").hidden = false;
+    }).catch(() => {
+      if (attachJob === job) { attachJob = null; toast("I couldn't open that image. Try a JPG or PNG."); }
+    });
+    attachJob = job;
+  }
+  $("#attachX").addEventListener("click", clearAttach);
+
+  // ---- creating pictures ----
+  let imgMode = false;
+  function setImgMode(on) {
+    imgMode = on;
+    const b = $("#imgMode");
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    prompt.placeholder = on ? "Describe the image you want..." : "Ask me anything...";
+  }
+  $("#imgMode").addEventListener("click", () => { setImgMode(!imgMode); if (imgMode) prompt.focus(); });
+  // "create an image of…", "draw me a cat", "generate a picture…" (and a little Tagalog) start the image maker by themselves
+  const IMG_WORDS = "(?:image|images|picture|pictures|photo|photos|pic|pics|illustration|drawing|artwork|painting|wallpaper|logo|poster|portrait|icon|sketch|larawan|litrato)";
+  const IMG_INTENT = new RegExp("^\\s*(?:(?:please|pls|kindly|hey|hi|can you|could you|would you|will you|i want you to|i want to|i need you to|gawan mo ako ng|gawa ka ng)\\s+)*(?:(?:create|generate|make|produce|render|design|imagine|gumawa)\\b[^.?!\\n]{0,40}?\\b" + IMG_WORDS + "\\b|(?:draw|paint|sketch|illustrate)\\s+(?:me\\s+|us\\s+)?(?:a|an|the|some|my|our|two|three|\\d+)\\s+(?!(?:comparison|conclusion|line|parallel|distinction|analogy|contrast|connection|inference|plan|schedule|map|table|diagram|chart|graph|flowchart)\\b)|iguhit\\b)", "i");
+  function imageIntent(t) { return IMG_INTENT.test(t); }
+  function resetTime() {
+    const n = new Date();
+    return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+  // Smaller copy of a picture for the saved chat history (the full-size one stays in memory for downloading).
+  function shrinkImage(src, max, q) {
+    return new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+          resolve(c.toDataURL("image/jpeg", q));
+        } catch (e) { reject(e); }
+      };
+      im.onerror = () => reject(new Error("decode"));
+      im.src = src;
+    });
+  }
+  function addPicMsg(src, usedPrompt) {
+    const el = document.createElement("div");
+    el.className = "msg bot pic";
+    const im = document.createElement("img");
+    im.className = "gen-img"; im.alt = "Created image: " + (usedPrompt || "").slice(0, 100);
+    im.addEventListener("load", () => { msgs.scrollTop = msgs.scrollHeight; });
+    im.src = src;
+    const meta = document.createElement("div");
+    meta.className = "pic-meta";
+    const p = document.createElement("span");
+    p.className = "pic-prompt"; p.textContent = usedPrompt || ""; p.title = usedPrompt || "";
+    const a = document.createElement("a");
+    a.className = "dl"; a.href = src; a.download = "veltru-image.jpg"; a.textContent = "Download";
+    meta.appendChild(p); meta.appendChild(a);
+    el.appendChild(im); el.appendChild(meta);
+    msgs.appendChild(el);
+    msgs.scrollTop = msgs.scrollHeight;
+    return el;
+  }
+  // Asks the AI server to draw a picture. Returns { image (base64), mime, prompt }.
+  async function makeImage(text) {
+    if (!API_URL) {
+      await new Promise(r => setTimeout(r, 800));
+      throw new Error("this is demo mode. Set API_URL near the bottom of index.html to your Worker to create images.");
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 60000);
+    let res, data = null;
+    try {
+      res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: ctrl.signal,
+        body: JSON.stringify({ mode: "image", prompt: text })
+      });
+      try { data = await res.json(); } catch (e) {}
+    } catch (e) {
+      if (e && e.name === "AbortError") throw new Error("the picture took longer than a minute. Please try again.");
+      throw e;
+    } finally { clearTimeout(timer); }
+    // An older worker.js doesn't know about pictures and answers "Send at least one message."
+    if (!res.ok && data && /send at least one message/i.test(data.error || "")) {
+      throw new Error("making pictures needs the updated AI server. In Cloudflare, paste the new worker.js, add the Workers AI setting named AI (Settings, Bindings), then press Deploy.");
+    }
+    if (!res.ok || !data || !data.image) throw new Error((data && data.error) || "The AI server didn't answer. Please try again.");
+    return data;
+  }
+
+  function newChat() {
+    finishReveal();
+    current = null; msgs.innerHTML = ""; setChatting(false);
+    prompt.value = ""; autosize(); clearAttach(); renderHistory();
+    shell.classList.remove("drawer");
+  }
+  function openChat(id) {
+    finishReveal();
+    const c = chats.find(x => x.id === id);
+    if (!c) return;
+    current = c; msgs.innerHTML = "";
+    c.messages.forEach(m => {
+      if (m.pic) addPicMsg(m.pic, m.ipr);
+      else addMsg(m.role === "user" ? "user" : "bot", m.content, m.thumb);
+    });
+    setChatting(true); renderHistory();
+    shell.classList.remove("drawer");
+  }
+  $("#newChat").addEventListener("click", newChat);
+
+  // AI models have no clock, so every request tells the AI the person's current date and time (the note is never shown in the chat or saved).
+  function withDate(list) {
+    const out = list.map(m => {
+      const o = { role: m.role, content: m.content };
+      if (m.img) o.image = { mime: m.img.mime, data: m.img.data };
+      else if (m.thumb) o.content += "\n\n[The person attached a photo here but it is no longer available to you.]";
+      return o;
+    });
+    let room = 3;                                // only the newest 3 photos are sent
+    for (let i = out.length - 1; i >= 0; i--) {
+      if (!out[i].image) continue;
+      if (room > 0) room--;
+      else { delete out[i].image; out[i].content += "\n\n[The person attached a photo here but it is no longer available to you.]"; }
+    }
+    for (let i = out.length - 1; i >= 0; i--) {
+      if (out[i].role !== "user") continue;
+      const now = new Date();
+      let when;
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        when = now.toLocaleString("en-US", { dateStyle: "full", timeStyle: "short", timeZone: tz }) + " (" + tz + ")";
+      } catch (e) { when = now.toString(); }
+      out[i].content = "[Right now it is " + when + " for the person asking. Use this whenever the question involves today's date, the day or the time. Do not mention this note.]\n\n" + out[i].content;
+      break;
+    }
+    return out;
+  }
+
+  async function getReply(chat) {
+    if (!API_URL) {
+      await new Promise(r => setTimeout(r, 800));
+      return "Demo mode: Veltru Ai isn't connected to an AI backend yet. Add your API_URL near the bottom of index.html to turn on real answers.";
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 45000);
+    let res, data = null;
+    const payload = withDate(chat.messages);
+    const sentPhoto = payload.some(m => m.image);
+    try {
+      res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: ctrl.signal,
+        body: JSON.stringify({ messages: payload, research: deep, think: think, web: web })
+      });
+      try { data = await res.json(); } catch (e) {}
+    } catch (e) {
+      if (e && e.name === "AbortError") throw new Error("The AI took too long to answer (over 45 seconds). Please try again.");
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!res.ok || !data || !data.reply) throw new Error((data && data.error) || "The AI server didn't answer. Please try again.");
+    // An older worker.js ignores photos and would answer without seeing them, so say so instead of showing a made-up answer.
+    if (sentPhoto && !data.vision) throw new Error("photos need the updated AI server. In Cloudflare, open your Worker, choose Edit code, paste the new worker.js, then press Deploy.");
+    return data.reply;
+  }
+
+  async function send() {
+    if (busy) return;
+    if (attachJob) { try { await attachJob; } catch (e) {} }       // wait for a photo that is still being shrunk
+    const typed = prompt.value.trim();
+    const photo = attached;
+    const text = typed || (photo ? "What's in this image?" : "");
+    if (!text || busy) return;
+    finishReveal();
+    busy = true; sendBtn.disabled = true;
+    const wantImage = !photo && (imgMode || imageIntent(typed));      // a photo attached = a question about the photo
+    setImgMode(false);                                                  // "Create image" is for one message at a time
+    if (!current) {
+      current = { id: Date.now().toString(36), title: (typed || "Photo: " + photo.name).slice(0, 48), ts: Date.now(), messages: [] };
+      chats.push(current);
+    }
+    current.ts = Date.now();
+    prompt.value = ""; autosize(); setChatting(true);
+    addMsg("user", text, photo && photo.url);
+    const msg = { role: "user", content: text };
+    if (photo) { msg.name = photo.name; msg.thumb = photo.thumb; msg.img = { mime: photo.mime, data: photo.data }; }
+    current.messages.push(msg);
+    clearAttach();
+    save(); renderHistory();
+    const chat = current;                       // remember which chat asked, in case the person switches chats while waiting
+    const typing = addMsg("bot typing", wantImage ? "Creating your image…" : "Veltru Ai is thinking…");
+    if (wantImage) typing.innerHTML = '<div class="img-skel"></div><div class="img-cap">Creating your image… this takes about 10 seconds</div>';
+    try {
+      if (wantImage) {
+        const out = await makeImage(text);
+        const src = "data:" + (out.mime || "image/jpeg") + ";base64," + out.image;
+        let small = src;
+        try { small = await shrinkImage(src, 512, .72); } catch (e) {}
+        // the text AI only sees this note, so later questions ("make it darker") know what was made
+        chat.messages.push({ role: "assistant", content: "[I created an image for the person from this prompt: " + out.prompt + "]", pic: small, ipr: out.prompt, big: src });
+        save();
+        typing.remove();
+        if (current === chat) addPicMsg(src, out.prompt);
+      } else {
+        const reply = await getReply(chat);
+        chat.messages.push({ role: "assistant", content: reply });
+        save();
+        typing.remove();
+        if (current === chat) reveal(addMsg("bot", ""), reply);
+      }
+    } catch (err) {
+      typing.remove();
+      const raw = (err && err.message) || "";
+      const unreachable = !raw || /failed to fetch|networkerror|load failed/i.test(raw);
+      const imgLimit = /daily free image limit/i.test(raw);
+      const limited = /\b429\b|quota|rate.?limit|resource_exhausted|too many/i.test(raw);
+      if (current === chat) addMsg("bot error", "Sorry — " + (unreachable
+        ? "I can't reach the AI server right now. Check that API_URL in index.html points to your Worker."
+        : imgLimit
+          ? "I've used up today's free pictures. They refresh at " + resetTime() + "."
+          : limited
+            ? "you're asking faster than the free plan allows. Wait about a minute, then try again."
+            : raw));
+    }
+    busy = false; sendBtn.disabled = false;
+    if (!mobile()) prompt.focus();
+  }
+  sendBtn.addEventListener("click", send);
+  prompt.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+  });
+  function autosize() {
+    prompt.style.height = "auto";
+    prompt.style.height = Math.min(prompt.scrollHeight, 140) + "px";
+  }
+  prompt.addEventListener("input", autosize);
+
+  // ---- composer tools ----
+  function toggle(btn, getter, setter) {
+    btn.addEventListener("click", () => { setter(!getter()); btn.classList.toggle("on", getter()); });
+  }
+  toggle($("#deep"), () => deep, v => deep = v);
+  toggle($("#think"), () => think, v => think = v);
+  toggle($("#web"), () => web, v => web = v);
+
+  const fileInput = $("#file");
+  $("#attachBtn").addEventListener("click", () => { fileInput.accept = ""; fileInput.click(); });
+  $("#imgBtn").addEventListener("click", () => { fileInput.accept = "image/*"; fileInput.click(); });
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files[0];
+    fileInput.value = "";                        // so picking the same photo again still works
+    attachImage(f);
+  });
+  // paste a copied picture straight into the text box
+  prompt.addEventListener("paste", e => {
+    const files = e.clipboardData && e.clipboardData.files;
+    const f = files && Array.from(files).find(x => /^image\//.test(x.type));
+    if (f) { e.preventDefault(); attachImage(f); }
+  });
+
+  // saved prompts
+  const pop = $("#pop");
+  $("#savedBtn").addEventListener("click", e => { e.stopPropagation(); pop.classList.toggle("open"); });
+  $$("button", pop).forEach(b => b.addEventListener("click", () => {
+    prompt.value = b.textContent + " "; autosize(); pop.classList.remove("open"); prompt.focus();
+  }));
+  document.addEventListener("click", e => { if (!pop.contains(e.target)) pop.classList.remove("open"); });
+
+  // suggestion cards
+  $$(".card").forEach(c => c.addEventListener("click", () => {
+    prompt.value = c.dataset.fill + " "; autosize(); prompt.focus();
+  }));
+
+  // ---- top bar actions ----
+  $("#copyLink").addEventListener("click", () => {
+    if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(() => toast("Link copied"), () => toast("Couldn't copy link"));
+    else toast("Couldn't copy link");
+  });
+  $("#export").addEventListener("click", () => {
+    if (!current || !current.messages.length) return toast("Nothing to export yet");
+    const txt = current.messages.map(m => (m.role === "user" ? "You" : "Veltru Ai") + ": " + (m.thumb ? "[photo: " + (m.name || "image") + "] " : "") + m.content).join("\n\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain" }));
+    a.download = "veltru-chat.txt"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $("#del").addEventListener("click", () => {
+    if (!current) return toast("No chat to delete");
+    if (!confirm("Delete this chat?")) return;
+    chats = chats.filter(c => c.id !== current.id); save(); newChat();
+  });
+
+  renderHistory();
+
+  // ---- opening intro hookup ----
+  // Small desktop windows (and phones in "Desktop site" mode) start with the sidebar tucked away,
+  // so the chat box gets the whole width. The menu button in the top bar brings it back.
+  const smallDesktop = window.matchMedia("(min-width: 821px) and (max-width: 1100px), (min-width: 821px) and (max-height: 650px)");
+  if (smallDesktop.matches) shell.classList.add("collapsed");
+  // The intro's logo flies to the logo in the sidebar (or the one in the top bar when the sidebar is hidden).
+  const landing = (mobile() || shell.classList.contains("collapsed")) ? $(".model .mark") : $(".brand .mark");
+  if (landing) landing.setAttribute("data-intro-target", "");
+  // Tap or click anywhere to skip the intro.
+  const introEl = $("#intro");
+  if (introEl) introEl.addEventListener("pointerdown", () => { if (window.VIntro) window.VIntro.skip(); });
+})();
+</script>
+<script>
+/* V intro data (from your v-intro package) */
+window.V_DATA={"w": 256, "h": 256, "img": 1254, "bbox": [341, 227, 1026, 911], "paths": [{"name": "left", "t": [0, 0.36], "pts": [[392, 363], [545, 495], [570, 575], [498, 620], [530, 690], [600, 800], [655, 895]]}, {"name": "right", "t": [0.36, 0.7], "pts": [[655, 898], [740, 780], [815, 665], [925, 425], [1022, 232], [880, 330], [782, 425]]}, {"name": "swoosh", "t": [0.7, 1.0], "pts": [[352, 640], [410, 640], [500, 620], [660, 582], [800, 480], [922, 362], [835, 600], [740, 740], [655, 842], [600, 710], [545, 580]]}], "time": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACnp6enp6enp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAp6enp6enp6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKenp6enp6enp6enp6empqalpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACnp6enp6enp6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAp6enp6enp6enp6enp6empqalpaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKenp6enp6enp6enp6enp6ampqWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACnp6enp6enp6enp6enp6empqalpaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKenp6enp6enp6enp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACnp6enp6enp6enp6enp6enpqampaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAp6enp6enp6enp6enp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKenp6enp6enp6enp6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACnp6enp6enp6enp6enp6enp6empqalpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAp6enp6enp6enp6enp6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKinp6enp6enp6enp6enp6enp6empqalpaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACoqKenp6enp6enp6enp6enp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqKiop6enp6enp6enp6enp6enp6empqalpaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKioqKinp6enp6enp6enp6enp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACpqKioqKenp6enp6enp6enp6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqamoqKiop6enp6enp6enp6enp6enp6empqalpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKmpqaioqKinp6enp6enp6enp6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACqqampqKioqKenp6enp6enp6enp6enp6empqalpaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqqqpqamoqKiop6enp6enp6enp6enp6enp6ampqWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKqqqqmpqaioqKinp6enp6enp6enp6enp6empqalpaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGqqqqqqampqKioqKenp6enp6enp6enp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBq6qqqqqpqamoqKiop6enp6enp6enp6enp6enpqampaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAqurqqqqqqmpqaioqKinp6enp6enp6enp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgKrq6uqqqqqqampqKioqKenp6enp6enp6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgICrKurq6qqqqqpqamoqKiop6enp6enp6enp6enp6empqalpaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgICAwSsq6urqqqqqqmpqaioqKinp6enp6enp6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgICAwQErKyrq6uqqqqqqampqKioqKenp6enp6enp6enp6empqalpaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgICAwMEBKysrKurq6qqqqqpqamoqKinp6enp6enp6enp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQICAwMEBAWsrKysq6urqqqqqqmpqaioqKenp6enp6enp6enp6enpqampaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQICAwMEBAUFraysrKyrq6uqqqqqqampqKiop6enp6enp6enp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQICAwMEBAUFBq2trKysrKurq6qqqqmpqamoqKinp6enp6enp6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQICAwMEBAQFBgatra2srKysq6urqqqqqampqaioqKenp6enp6enp6enp6empqalpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQICAgMEBAQFBgYGrq2traysrKyrq6uqqqqpqampqKiop6enp6enp6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQICAgMEBAQFBgYGB66ura2trKysq6urq6qqqqmpqamoqKinp6enp6enp6enp6empqalpaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQICAgMDBAQFBQYGBweurq6tra2srKyrq6urqqqqqampqaioqKenp6enp6enp6enp6ampqWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQECAgMDBAQFBQYGBwcIrq6urq2traysrKurq6uqqqqpqampqKiop6enp6enp6enp6empqalpaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQECAgMDBAQFBQYGBwcICK+urq6ura2trKysq6urq6qqqqmpqamoqKinp6enp6enp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQECAgMDBAQFBQYGBwcICAivr66urq2tra2srKyrq6urqqqqqampqaioqKenp6enp6enp6enpqampaWlpKSko6OjoqKioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQECAgMDBAQEBQYGBgcICAgJr6+vrq6ura2traysrKurq6uqqqqpqampqKiop6enp6enp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAgIDBAQEBQYGBgcICAgJCrCvr6+urq6tra2trKysq6urq6qqqqmpqamoqKinp6enp6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAgIDBAQEBQYGBgcICAgJCQqwr6+vr66urq2tra2srKyrq6urqqqqqampqaioqKenp6enp6enp6empqalpaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAgIDBAQEBQUGBgcHCAgJCQoKsLCvr6+vrq6ura2traysrKurq6uqqqqpqampqKiop6enp6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5qampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgIDAwQEBQUGBgcHCAgJCQoKC7CwsK+vr6+urq6tra2trKysq6urq6qqqqmpqamoqKinp6enp6enp6empqalpaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgIDAwQEBQUGBgcHCAgJCQoKCwuxsLCwr6+vr66urq2tra2srKyrq6urqqqqqampqaioqKenp6enp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgIDAwQEBQUGBgcHCAgJCQoKCgsMsbGwsLCvr6+vrq6ura2traysrKurq6uqqqqpqampqKiop6enp6enp6enpqampaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJycm5ubmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgIDAwQEBQUGBgYHCAgICQoKCgsMDLGxsbCwsK+vr6+urq6tra2trKysq6urq6qqqqmpqaioqKinp6enp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5uampmZmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgICAwQEBAUGBgYHCAgICQoKCgsMDAyxsbGxsLCwr6+vr66urq2tra2srKyrq6urqqqqqampqKioqKenp6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJubm5mZmZmZmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgICAwQEBAUGBgYHCAgICQkKCgsLDAwNsrGxsbGwsLCvr6+vrq6ura2traysrKurq6uqqqqpqamoqKiop6enp6enp6empqalpaWkpKSjo6OioqKhoaGgoKCfn5+enp6dnZ2cnJybm5iYmJmZmZmZmpqampqampqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgICAwQEBAUFBgYHBwgICQkKCgsLDAwNDbKysbGxsbCwsK+vr6+urq6tra2trKysq6urqqqqqqmpqaioqKinp6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZycnJiYmJiYmJmZmZmZmpqampqampqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQICAwMEBAUFBgYHBwgICQkKCgsLDAwNDQ6ysrKxsbGxsLCwr6+vr66urq2tra2srKyrq6uqqqqqqampqKioqKenp6enp6empqalpaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZ2dnJeXl5iYmJiYmJmZmZmZmpqampqampqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQICAwMEBAUFBgYHBwgICQkKCgsLDAwNDQ4OsrKysrGxsbGwsLCvr6+vrq6ura2traysrKurq6qqqqqpqamoqKiop6enp6enp6ampqWlpaSkpKOjo6KioqGhoaCgoJ+fn56enp2dnZaXl5eXl5iYmJiYmJmZmZmZmpqampqampqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQICAwMEBAUFBgYHBwgICQkKCgsLDAwMDQ4ODrKysrKysbGxsbCwsK+vr6+urq6tra2srKysq6urqqqqqqmpqaioqKinp6enp6empqalpaWlpKSko6OjoqKioaGhoKCgn5+fnp6enZaWlpaXl5eXl5iYmJiYmJmZmZmZmpqampqampqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQICAwMEBAUFBgYHBwgICAkKCgoLDAwMDQ4ODg+ysrKysrKxsbGxsLCwr6+vr66urq2traysrKyrq6uqqqqqqampqKioqKenp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+enp6WlpaWlpaXl5eXl5iYmJiYmJmZmZmZmpqampqampqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQICAgMEBAQFBgYGBwgICAkKCgoLDAwMDQ4ODg8PsrKysrKysrGxsbGwsLCvr6+vrq6ura2trKysrKurq6qqqqqpqamoqKiop6enp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+fn56VlZWWlpaWlpaXl5eXl5iYmJiYmJmZmZmZmpqampqampqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQICAgMEBAQFBgYGBwgICAkKCgoLCwwMDQ0ODg8PELKysrKysrKysbGxsbCwsK+vr6+urq6tra2srKysq6urqqqqqqmpqaioqKinp6enp6ampqWlpaWkpKSjo6OioqKhoaGgoKCfn5+UlZWVlZWWlpaWlpaXl5eXl5iYmJiYmJmZmZmZmpqampqampqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQICAgMEBAQFBgYGBwcICAkJCgoLCwwMDQ0ODg8PEBGysrKysrKysrKxsbGxsLCwr6+vrq6urq2traysrKyrq6uqqqqqqampqKioqKenp6enpqampaWlpaSkpKOjo6KioqGhoaCgoJ+UlJSUlZWVlZWWlpaWlpaXl5eXl5iYmJiYmJmZmZmZmpqampqampqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQICAgMDBAQFBQYGBwcICAkJCgoLCwwMDQ0ODg8PEBAREbKysrKysrKysrGxsbGwsLCvr6+urq6ura2trKysrKurq6qqqqqpqamoqKiop6enp6empqalpaWlpKSko6OjoqKioaGhoKCTlJSUlJSUlZWVlZWWlpaWlpaXl5eXl5iYmJiYmJmZmZmZmpqampqampqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQECAgMDBAQFBQYGBwcICAkJCgoLCwwMDQ0ODg8PEBARERKysrKysrKysrKysbGxsbCwsK+vr66urq6tra2srKysq6urqqqqqqmpqaioqKinp6enp6ampqWlpaSkpKOjo6KioqGhoaCTk5OTlJSUlJSUlZWVlZWWlpaWlpaXl5eXl5iYmJiYmJmZmZmZmpqampqampqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQECAgMDBAQFBQYGBwcICAkJCgoLCwwMDA0ODg4PEBARERISsrKysrKysrKysrKxsbGwsLCwr6+vrq6urq2traysrKyrq6uqqqqqqampqKioqKenp6empqalpaWlpKSko6OjoqKioaGSkpOTk5OTlJSUlJSUlZWVlZWWlpaWlpaXl5eXl5iYmJiYmJmZmZmZmpqampqampqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQECAgMDBAQFBQYGBwcICAgJCgoKCwwMDA0ODg4PEBARERISE7KysrKysrKysrKysrGxsbCwsLCvr6+urq6ura2trKysrKurq6qqqqqpqamoqKinp6enp6ampqWlpaWkpKSjo6OioqKSkpKSkpOTk5OTlJSUlJSUlZWVlZWWlpaWlpaXl5eXl5iYmJiYmJmZmZmZmpqampqampqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQECAgMDBAQEBQYGBgcICAgJCgoKCwwMDA0ODg4PEBARERESExOysrKysrKysrKysrKysbGxsLCwsK+vr66urq6tra2srKysq6urqqqqqqmpqaioqKenp6enpqampaWlpKSko6OjoqKikZKSkpKSkpOTk5OTlJSUlJSUlZWVlZWWlpaWlpaXl5eXl5iYmJiYmJmZmZmZmpqampqampqampqampqamgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAgIDBAQEBQYGBgcICAgJCgoKCwwMDA0NDg4PDxARERESExMTsrKysrKysrKysrKysrKxsbGwsLCwr6+vrq6urq2traysrKyrq6uqqqqqqampqKiop6enp6ampqWlpaWkpKSjo6OikZGRkZKSkpKSkpOTk5OTlJSUlJSUlZWVlZWWlpaWlpaXl5eXl5iYmJiYmJmZmZmZmpqampqampqampqampoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAgIDBAQEBQYGBgcICAgJCQoKCwsMDA0NDg4PDxARERESExMTFLKysrKysrKysrKysrKysrGxsbCwsLCvr6+urq6ura2trKysrKurq6qqqqqpqamoqKinp6enpqampaWlpaSkpKOjkJGRkZGRkZKSkpKSkpOTk5OTlJSUlJSUlZWVlZWWlpaWlpaXl5eXl5iYmJiYmJmZmZmZmpqampqampqampqaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAgIDBAQEBQUGBgcHCAgJCQoKCwsMDA0NDg4PDxAQERESEhMTFBSysrKysrKysrKysrKysrKysbGxsLCwsK+vr66urq6tra2srKysq6urqqqqqampqaioqKenp6empqalpaWkpKSjkJCQkJGRkZGRkZKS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jY2NjY2Ojo6Ojo+PsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysgcICAkJCgoLCwwMDQ0ODg8PEBERERISExMUFBUVFhYXFxgYGRkaGhscHBwcHR0dHR0dHh4eHh4fHx8fxMTExcXFxcXGxsbGxsfHx8fHyMjIyMjJycnJycrKysrKy8vLy8vLzMzc3Nzc3Nzc3NzcgYGBgYKCgoKCgoODg4ODg4SEhISEhIWFhYWFhYaGhoaGhoeHh4eHiIiIiYmJiYmJiYqKioqKi4uLi4uLjIyMjIyNjY2NjY2Ojo6OjrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrMJCgoLCwwMDQ0ODg8PEBARERISExMUFBUVFhYXFxgYGRkaGhwcHB0dHR0dHR4eHh4fHx8fHyAgIMTExMTFxcXFxcbGxsbGx8fHx8fIyMjIyMnJycnJysrKysrLy8vLy8vd3dzc3Nzc3NzcgYGBgYGBgYKCgoKCgoODg4ODg4SEhISEhIWFhYWFhYaGhoaGhoeHh4eHh4iIiYmJiYmJiYqKioqKi4uLi4uLjIyMjIyNjY2NjY2Ojo6ysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7MLCwwMDQ0ODg8PEBARERISExMUFBUVFhYXFxgYGRkaHBwdHR0dHR0eHh4eHx8fHx8gICAgIMPExMTExMXFxcXFxsbGxsbHx8fHyMjIyMjIycnJycrKysrKysvLy8vd3d3d3d3c3Nzc3ICAgYGBgYGBgYGCgoKCgoODg4ODg4SEhISEhIWFhYWFhYaGhoaGhoeHh4eHh4iIiYmJiYmJiYqKioqKi4uLi4uLjIyMjIyNjY2NjY2OsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0DA0ODg4PEBARERISExMUFBUVFhYXFxcYGRkdHR0dHR0dHh4eHh8fHx8gICAgICAgISHCxMTExMTExcXFxcbGxsbGxsfHx8fIyMjIyMjJycnJysrKysrKy8vL3d3d3d3d3d3d3ICAgICAgYGBgYGBgYGCgoKCgoKDg4ODg4OEhISEhIWFhYWFhYaGhoaGhoeHh4eHh4iIiYmJiYmJiYqKioqKi4uLi4uLjIyMjIyNjY2NjbKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tQ4PEBARERISExMTFBUVFRYXFxcYGRkdHR0dHR4eHh4fHx8fICAgICAgICEhISHBwsPExMTExMXFxcXFxsbGxsbHx8fHx8jIyMjIycnJycnKysrKysvL3t7d3d3d3d3d3d1/f4CAgICAgIGBgYGBgYGCgoKCgoKDg4ODg4OEhISEhISFhYWFhYaGhoaGhoeHh4eHh4iIiYmJiYmJiYqKioqKi4uLi4uLjIyMjIyNjY2ysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW2trcRERESExMTFBUVFRYXFxcYGR0dHR4eHh4eHx8fHyAgICAgICEhISEhIiIiwcLCw8TExMTExcXFxcXGxsbGxsfHx8fHyMjIyMjJycnJycrKysrK3t7e3t7e3d3d3d3df39/f4CAgICAgIGBgYGBgYGCgoKCgoKDg4ODg4OEhISEhISFhYWFhYWGhoaGhoaHh4eHh4iIiYmJiYmJiYqKioqKi4uLi4uLjIyMjIyNsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tra3t7e3uBMTFBUVFRYXFxcYGB0eHh4eHx8fHx8gICAgICAhISEhIiIiIiIiwcHCwsPExMTExMTFxcXFxsbGxsbGx8fHx8jIyMjIyMnJycnKysrK3t7e3t7e3t7e3d3dfn9/f39/f4CAgICAgIGBgYGBgYGCgoKCgoKDg4ODg4OEhISEhISFhYWFhYWGhoaGhoaHh4eHh4eIiYmJiYmJiYqKioqKi4uLi4uLjIyMjLKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tba2t7e3t7i4uLi4FRYWFxcYHh4eHh8fHx8fICAgICAgISEhISIiIiIiIiIjI8HBwsLDw8TExMTExMXFxcXGxsbGxsbHx8fHyMjIyMjIycnJycrKyt7e3t7e3t7e3t7e3n5+fn9/f39/f4CAgICAgIGBgYGBgYGCgoKCgoKDg4ODg4OEhISEhISFhYWFhYWGhoaGhoaHh4eHh4eIiYmJiYmJiYqKioqKi4uLi4uLjIyysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW2tre3t7e4uLi4uLm5uS8vLh4fHx8fICAgICAgICEhISEiIiIiIiIjIyMjI8HBwcHCwsPDxMTExMTFxcXFxcbGxsbGx8fHx8fIyMjIyMnJycnJyt/f397e3t7e3t7e3n1+fn5+fn5/f39/f4CAgICAgIGBgYGBgYGBgoKCgoKCg4ODg4OEhISEhISFhYWFhYWGhoaGhoaHh4eHh4eIiYmJiYmJiYqKioqKi4uLi4uLsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tba2t7e3uLi4uLi5ubkwLy8u//////8gICAhISEhIiIiIiIiIyMjIyQkJMHBwcHBwsLDw8PExMTExMXFxcXFxsbGxsbHx8fHx8jIyMjIycnJyd/f39/f39/e3t7e3t59fX1+fn5+fn5/f39/f3+AgICAgICBgYGBgYGBgoKCgoKCg4ODg4ODhISEhISFhYWFhYWGhoaGhoaHh4eHh4eIiYmJiYmJiYqKioqKi4uLi7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW2tre3t7e4uLi4ubm5uS8vLi7//////////yIiIiIiIiMjIyMkJCQkJCTAwcHBwcLCwsPDxMTExMTExcXFxcbGxsbGxsfHx8fIyMjIyMjJyd/f39/f39/f39/f3t7efX19fX1+fn5+fn5/f39/f3+AgICAgICBgYGBgYGBgoKCgoKCg4ODg4ODhISEhISEhYWFhYWFhoaGhoaHh4eHh4eIiYmJiYmJiYqKioqKi4uysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tra3t7e3uLi4uLm5ubkwLy8uLf///////////yIjIyMjJCQkJCQkJSXAwMHBwcHCwsLDw8PExMTExMXFxcXFxsbGxsbHx8fHx8jIyMjIycng4ODf39/f39/f39/ffHx9fX19fX1+fn5+fn5/f39/f3+AgICAgICBgYGBgYGBgoKCgoKCg4ODg4ODhISEhISEhYWFhYWFhoaGhoaGh4eHh4eIiImJiYmJiYqKioqKsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tba2t7e3t7i4uLi4ubm5MC8vLy4t////////////IyQkJCQkJCUlJSUmwMDBwcHBwcLCwsPDw8TExMTExcXFxcXGxsbGxsfHx8fHyMjIyMjg4ODg4ODf39/f39/f33x8fHx8fX19fX1+fn5+fn5/f39/f3+AgICAgICBgYGBgYGBgoKCgoKCg4ODg4ODhISEhISEhYWFhYWFhoaGhoaGh4eHh4eHiImJiYmJiYqKirKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW2tra3t7e4uLi4uLm5ubkwLy8uLi3///////////8kJCQlJSUlJiYmwMDAwcHBwcHCwsLDw8PDxMTExMTFxcXFxcbGxsbGx8fHx8fIyMjg4ODg4ODg4ODg39/f33t7fHx8fHx8fX19fX19fn5+fn5/f39/f3+AgICAgICBgYGBgYGBgYKCgoKCg4ODg4ODhISEhISEhYWFhYWFhoaGhoaGh4eHh4eHiImJiYmJiYqysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tra2t7e3t7i4uLi5ubm5MDAvLy4tLf///////////yclJSYmJiYmJsDAwMDBwcHBwsLCwsPDw8TExMTExMXFxcXGxsbGxsbHx8fHyMjh4ODg4ODg4ODg4ODg4N97e3t7fHx8fHx8fX19fX19fn5+fn5+f39/f39/gICAgICBgYGBgYGBgYKCgoKCgoODg4ODg4SEhISEhYWFhYWFhoaGhoaGh4eHh4eHiImJiYmJsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tba2tre3t7e4uLi4ubm5ubowLy8uLi0tLP////////8oJycmJiYmJr/AwMDAwcHBwcLCwsLDw8PDxMTExMTFxcXFxcbGxsbGx8fHx8fi4uHh4eDg4ODg4ODg4OB6e3t7e3t7fHx8fHx8fX19fX19fn5+fn5+f39/f39/gICAgICAgYGBgYGBgYKCgoKCgoODg4ODg4SEhISEhIWFhYWFhoaGhoaGh4eHh4eHiImJibKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW2tra3t7e3uLi4uLi5ubm6MDAvLy4uLS0sK///////KCgnJyYmJr+/wMDAwMHBwcHBwsLCw8PDw8PExMTExMXFxcXFxsbGxsbHx8fi4uLi4uHh4eHg4ODg4ODgenp6e3t7e3t7fHx8fHx8fX19fX19fn5+fn5+f39/f39/gICAgICAgYGBgYGBgYKCgoKCgoODg4ODg4SEhISEhIWFhYWFhYaGhoaGhoeHh4eHiImysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tra2t7e3t7i4uLi4ubm5uTEwMC8vLi0tLCwrK///KSkoJycmJr+/v8DAwMDBwcHBwcLCwsLDw8PDxMTExMTExcXFxcbGxsbGxsfi4uLi4uLi4eHh4eHh4ODg4Hp6enp6ent7e3t7e3x8fHx8fX19fX19fn5+fn5+f39/f39/gICAgICAgYGBgYGBgYKCgoKCgoODg4ODg4SEhISEhIWFhYWFhYaGhoaGhoeHh4eHsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW2tra3t7e4uLi4uLm5ubm6MTAvLy4uLS0sKysrKv4pKCi+vr+/v7+/wMDAwMHBwcHCwsLCw8PDw8PExMTExMTFxcXFxsbGxsbj4+Li4uLi4uLi4eHh4eHh4Hl5eXp6enp6ent7e3t7e3x8fHx8fH19fX19fX5+fn5+f39/f39/gICAgICAgYGBgYGBgYKCgoKCgoODg4ODg4SEhISEhIWFhYWFhYaGhoaGhoeHh7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tra2t7e3t7i4uLi5ubm5ujEwMC8vLi0tLSwrKyr+/v6+vr6/v7+/v8DAwMDBwcHBwsLCwsPDw8PDw8TExMTExcXFxcXGxsbj4+Pj4+Li4uLi4uLh4eHh4eF5eXl5eXp6enp6ent7e3t7e3x8fHx8fH19fX19fX5+fn5+fn9/f39/gICAgICAgYGBgYGBgYGCgoKCgoKDg4ODg4SEhISEhIWFhYWFhYaGhoaGhoeysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tba2tre3t7e4uLi4ubm5ubq6MTAvLy8uLS0sLCv+/v69vr6+vr+/v7/AwMDAwcHBwcLCwsLDw8PDw8PDxMTExMTFxcXFxcbG4+Pj4+Pj4uLi4uLi4uLh4eF4eHl5eXl5eXp6enp6ent7e3t7e3x8fHx8fH19fX19fX5+fn5+fn9/f39/f4CAgICAgIGBgYGBgYGCgoKCgoKDg4ODg4OEhISEhIWFhYWFhYaGhoaGsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW2tra3t7e3uLi4uLi5ubm6ujExMC8vLi4tLby8vb3+vb6+vr6/v7+/wMDAwMHBwcHBwsLCwsPDw8PDw8TExMTExMXFxcXG5OTj4+Pj4+Pj4uLi4uLi4uHheHh4eHh5eXl5eXl6enp6ent7e3t7e3x8fHx8fH19fX19fX5+fn5+fn9/f39/f4CAgICAgIGBgYGBgYGCgoKCgoKDg4ODg4OEhISEhISFhYWFhYWGhrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tra2tre3t7i4uLi4ubm5ubq6MTAwLy8uvLy8vL29/f2+vr6+v7+/v7/AwMDBwcHBwcLCwsLDw8PDw8PDxMTExMTFxcXF5OTk5OPj4+Pj4+Pi4uLi4uLieHh4eHh4eHh5eXl5eXl6enp6enp7e3t7e3x8fHx8fH19fX19fX5+fn5+fn9/f39/f4CAgICAgIGBgYGBgYGCgoKCgoKDg4ODg4OEhISEhISFhYWFhYWysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tba2tra3t7e3uLi4uLm5ubm6ujExMLu7u7y8vLy9vf39/f2+vr+/v7+/wMDAwMHBwcHCwsLCw8PDw8PDw8PExMTExMXF5OTk5OTk5OPj4+Pj4+Li4uLi4nd3d3h4eHh4eHh5eXl5eXl6enp6enp7e3t7e3t8fHx8fHx9fX19fX5+fn5+fn9/f39/f4CAgICAgIGBgYGBgYGCgoKCgoKDg4ODg4OEhISEhISFhYWFsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW2tra2t7e3t7i4uLi5ubm5uroxurq7u7u8vLy8vf39/f39/fy+v7+/v8DAwMDBwcHBwsLCwsPDw8PDw8PDw8TExMTE5eXk5OTk5OTk4+Pj4+Pj4+Li4nd3d3d3d3h4eHh4eHh5eXl5eXl6enp6enp7e3t7e3t8fHx8fHx9fX19fX1+fn5+fn9/f39/f4CAgICAgIGBgYGBgYGBgoKCgoKDg4ODg4OEhISEhISFhbKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tra2tre3t7e4uLi4uLm5ubq6MjK6u7u7u7y8vLz9/f39/Pz8/Py/v7/AwMDAwcHBwcHCwsLDw8PDw8PDw8PExMTE5eXl5eTk5OTk5OTk4+Pj4+Pj4uJ2dnd3d3d3d3h4eHh4eHh5eXl5eXl6enp6enp7e3t7e3t8fHx8fHx9fX19fX1+fn5+fn5/f39/f3+AgICAgIGBgYGBgYGBgoKCgoKCg4ODg4ODhISEhISysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tbW2tra3t7e3uLi4uLi5ubm5ujMzMzS7u7u8vLz9/fz8/Pz8/Pz8/Py/v8DAwMHBwcHBwsLCwsPDw8PDw8PDw8TE5eXl5eXl5eTk5OTk5OTj4+Pj4+N2dnZ2dnd3d3d3d3h4eHh4eHh4eXl5eXl6enp6enp7e3t7e3t8fHx8fHx9fX19fX1+fn5+fn5/f39/f3+AgICAgICBgYGBgYGBgoKCgoKCg4ODg4ODhISEsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW1tra2tre3t7i4uLi4ubm5uTMzNDQ0NDQ1vLy8/Pz8/Pz8/Pz8+/v7+/vAwMDAwcHBwcLCwsLDw8PDw8PDw8PD5ubl5eXl5eXl5OTk5OTk5OTj4+PjdXV2dnZ2dnZ3d3d3d3h4eHh4eHh4eXl5eXl5enp6enp7e3t7e3t8fHx8fHx9fX19fX1+fn5+fn5/f39/f3+AgICAgICBgYGBgYGBgoKCgoKCg4ODg4ODhLKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tba2tra3t7e3uLi4uLm5ubk0NDQ0NTU1NjY2/Pz8/Pz8/Pz7+/v7+/v7+/vAwMHBwcHCwsLCw8PDw8PDw8PD5ubm5ubl5eXl5eXl5OTk5OTk5OPjdXV1dXV2dnZ2dnZ3d3d3d3d4eHh4eHh4eXl5eXl5enp6enp6e3t7e3t7fHx8fHx9fX19fX1+fn5+fn5/f39/f3+AgICAgICBgYGBgYGBgoKCgoKCg4ODg4OysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tbW2tra2t7e3t7i4uLi5ubk0NDQ1NTU2NjY2Nvz8/Pz8/Pv7+/v7+/v7+/v7+vrBwcHBwcLCwsPDw8PDw8PD5ubm5ubm5uXl5eXl5eXk5OTk5OTkdHR1dXV1dXV2dnZ2dnZ3d3d3d3d4eHh4eHh4eXl5eXl5enp6enp6e3t7e3t7fHx8fHx8fX19fX19fn5+fn5/f39/f3+AgICAgICBgYGBgYGBgoKCgoKCg4ODsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW1tra2tre3t7e4uLi4uLm5NDU1NTY2NjY2Nzc3/Pz7+/v7+/v7+/v7+/r6+vr6+vrBwcHCwsLCw8PDw8PD5+fm5ubm5ubm5uXl5eXl5eXk5OTk5HR0dHR1dXV1dXV2dnZ2dnZ3d3d3d3d4eHh4eHh4eXl5eXl5enp6enp6e3t7e3t7fHx8fHx8fX19fX19fn5+fn5+f39/f3+AgICAgICBgYGBgYGBgYKCgoKCgrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tbW2tra2t7e3uLi4uLi5NTU1NjY2Njc3Nzg4OPv7+/v7+/v7+/v7+vr6+vr6+vr6+fnBwsLCwsPDw8PD5+fn5+fm5ubm5ubm5eXl5eXl5eTk5HNzdHR0dHR1dXV1dXV2dnZ2dnZ3d3d3d3d4eHh4eHh4eXl5eXl5enp6enp6e3t7e3t7fHx8fHx8fX19fX19fn5+fn5+f39/f39/gICAgICAgYGBgYGBgYKCgoKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tbW1tra2tre3t7e4uLi4uTU2NjY2Nzc3ODg4ODg5+/v7+/v7+/v6+vr6+vr6+vr5+fn5+fnCwsLDw8PD6Ofn5+fn5+bm5ubm5ubm5eXl5eXl5ORzc3NzdHR0dHR0dXV1dXV1dnZ2dnZ3d3d3d3d4eHh4eHh4eHl5eXl5eXp6enp6e3t7e3t7fHx8fHx8fX19fX19fn5+fn5+f39/f39/gICAgICAgYGBgYGBgYKCsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW1tba2tra3t7e3uLi4uDY2NjY3Nzc4ODg4ODk5Ofv7+/v7+vr6+vr6+vr6+vn5+fn5+fn5+fnCw8Po6Ojo5+fn5+fn5+bm5ubm5ubl5eXl5eVyc3Nzc3NzdHR0dHR0dXV1dXV1dnZ2dnZ2d3d3d3d4eHh4eHh4eHl5eXl5eXp6enp6ent7e3t7fHx8fHx8fX19fX19fn5+fn5+f39/f39/gICAgICAgYGBgYGBgbKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tbW2tra2t7e3t7i4uLg2Njc3Nzg4ODg5OTk6Ojo7+/v6+vr6+vr6+vr5+fn5+fn5+fn5+fj4+Pjo6Ojo6Ojo5+fn5+fn5ubm5ubm5ubl5eVycnJyc3Nzc3NzdHR0dHR0dXV1dXV1dnZ2dnZ2d3d3d3d3eHh4eHh4eHl5eXl5eXp6enp6ent7e3t7e3x8fHx8fH19fX19fn5+fn5+f39/f39/gICAgICAgYGBgYGysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tbW1tba2tre3t7e4uLg2Nzc3ODg4ODk5OTo6Ojs7O/r6+vr6+vr6+vn5+fn5+fn5+fn5+Pj4+Pj46Ojo6Ojo6Ojn5+fn5+fn5ubm5ubm5uXlcXJycnJzc3Nzc3NzdHR0dHR0dXV1dXV1dnZ2dnZ2d3d3d3d3eHh4eHh4eHl5eXl5eXp6enp6ent7e3t7e3x8fHx8fH19fX19fX5+fn5+f39/f39/gICAgICAgYGBsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW1tbW2tra2t7e3uLi4Nzg4ODg4OTk5Ojo6Ozs7Ozs8+vr6+vr6+fn5+fn5+fn5+fn4+Pj4+Pj4+Onp6Ojo6Ojo6Ofn5+fn5+fm5ubm5ubmcXFxcnJycnJzc3Nzc3Nzc3R0dHR0dXV1dXV1dnZ2dnZ2d3d3d3d3eHh4eHh4eHl5eXl5eXp6enp6ent7e3t7e3x8fHx8fH19fX19fX5+fn5+fn9/f39/f4CAgICAgbKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tbW1tra2tre3t7e4ODg4ODg5OTk6Ojo7Ozs7PDw9Pfr6+vn5+fn5+fn5+fn5+Pj4+Pj4+Pj4+Pfp6eno6Ojo6Ojo6Ofn5+fn5+fm5ubmcHFxcXFxcnJycnJzc3Nzc3Nzc3R0dHR0dHV1dXV1dnZ2dnZ2d3d3d3d3eHh4eHh4eHh5eXl5eXp6enp6ent7e3t7e3x8fHx8fH19fX19fX5+fn5+fn9/f39/f4CAgICysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tbW1tba2tra3t7e3uDg4ODk5OTo6Ojs7Ozs8PD09PT0++fn5+fn5+fn5+fn4+Pj4+Pj4+Pj49/fp6enp6eno6Ojo6Ojo5+fn5+fn5+bm5nBwcHFxcXFxcnJycnNzc3Nzc3Nzc3R0dHR0dHV1dXV1dXZ2dnZ2dnd3d3d3eHh4eHh4eHh5eXl5eXl6enp6ent7e3t7e3x8fHx8fH19fX19fX5+fn5+fn9/f39/f4CAsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW1tbW2tra2t7e3tzg5OTk6Ojo6Ozs7Ozw8PD09PT4+Pvn5+fn5+fn5+fj4+Pj4+Pj4+Pf39/f36unp6enp6ejo6Ojo6Ojo5+fn5+fn5m9wcHBwcXFxcXFycnJycnNzc3Nzc3Nzc3R0dHR0dHV1dXV1dXZ2dnZ2dnd3d3d3d3h4eHh4eHh5eXl5eXl6enp6enp7e3t7e3t8fHx8fH19fX19fX5+fn5+fn9/f39/f7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tbW1tba2tra3t7c5OTo6Ojs7Ozs7PDw8PT09PT4+Pz8/+fn5+fn4+Pj4+Pj4+Pj49/f39/f39+rq6enp6enp6ejo6Ojo6Ojn5+fn529vb3BwcHBwcXFxcXFycnJyc3Nzc3Nzc3Nzc3R0dHR0dHV1dXV1dXZ2dnZ2dnd3d3d3d3h4eHh4eHh5eXl5eXl6enp6enp7e3t7e3t8fHx8fHx9fX19fX1+fn5+fn9/f3+ysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tbW1tbW2tra2t7c5Ojo6Ozs7Ozs8PDw8PT09Pj4+Pz8/QPn5+fj4+Pj4+Pj4+Pf39/f39/f39/fq6urq6enp6enp6Ojo6Ojo6Ojn5+dvb29vb3BwcHBwcXFxcXJycnJyc3Nzc3Nzc3Nzc3R0dHR0dHV1dXV1dXZ2dnZ2dnd3d3d3d3h4eHh4eHh5eXl5eXl6enp6enp7e3t7e3t8fHx8fHx9fX19fX1+fn5+fn5/srKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW1tbW1tra2tre3Ojo7Ozs7PDw8PDw9PT09Pj4/Pz9AQEBB+Pj4+Pj4+Pj49/f39/f39/f39/f26urq6urp6enp6enp6Ojo6Ojo6Odubm5vb29vb3BwcHBxcXFxcXJycnJzc3Nzc3Nzc3Nzc3N0dHR0dHV1dXV1dXZ2dnZ2dnd3d3d3d3h4eHh4eHh5eXl5eXl6enp6enp7e3t7e3t8fHx8fHx9fX19fX1+fn5+frKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tbW1tba2tra3Ojs7Ozs8PDw8PDw9PT0+Pj8/Pz9AQEFBQfj4+Pj4+Pj39/f39/f39/f39/b29uvq6urq6urp6enp6eno6Ojo6Ohtbm5ubm5vb29vcHBwcHBxcXFxcnJycnJzc3Nzc3Nzc3Nzc3N0dHR0dHR1dXV1dXV2dnZ2dnd3d3d3d3h4eHh4eHh4eXl5eXl5enp6enp7e3t7e3t8fHx8fHx9fX19fX1+fn6ysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tbW1tbW1tra2tzs7Ozw8PDw8PD09PT0+Pj8/P0BAQEFBQUJC+Pj49/f39/f39/f39/f29vb29vbr6+rq6urq6unp6enp6eno6OjobW1ubm5ubm9vb29vcHBwcHFxcXFxcnJycnNzc3Nzc3Nzc3Nzc3N0dHR0dHR1dXV1dXV2dnZ2dnZ3d3d3d3h4eHh4eHh4eXl5eXl5enp6enp6e3t7e3t8fHx8fHx9fX19fX1+srKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW1tbW1tba2tjs7PDw8PDw8PT09PT4+Pz8/P0BAQUFBQkJCQ/j39/f39/f39/f39/b29vb29vbr6+vr6urq6urq6enp6enp6ejobW1tbW1ubm5ubm9vb29wcHBwcHFxcXFycnJycnNzc3Nzc3Nzc3Nzc3N0dHR0dHR1dXV1dXV2dnZ2dnZ3d3d3d3d4eHh4eHh4eXl5eXl5enp6enp6e3t7e3t7fHx8fHx8fX19fbKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tbW1tbW2trY8PDw8PDw8PT09Pj4+Pz8/QEBBQUFBQkJDQ0ND9/f39/f39/f39vb29vb29vb26+vr6+vr6urq6urq6enp6enpbGxtbW1tbW1ubm5ub29vb29wcHBwcXFxcXFycnJyc3Nzc3Nzc3Nzc3Nzc3N0dHR0dHR1dXV1dXV2dnZ2dnZ3d3d3d3d4eHh4eHh4eXl5eXl5enp6enp6e3t7e3t7fHx8fHx8fX2ysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tbW1tbW1trY8PDw8PDw9PT09Pj4/Pz8/QEBBQUFCQkJDQ0NERPf39/f39/b29vb29vb29vb19ezr6+vr6+vq6urq6urp6enp6WxsbG1tbW1tbW5ubm5ub29vb3BwcHBwcXFxcXJycnJyc3Nzc3Nzc3Nzc3Nzc3NzdHR0dHR1dXV1dXV2dnZ2dnZ3d3d3d3d4eHh4eHh4eXl5eXl5enp6enp6e3t7e3t7fHx8fHx8srKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW1tbW1tba2PDw8PDw9PT0+Pj4/Pz9AQEFBQUFCQkNDQ0NEREVF9/f39vb29vb29vb29vX19fXs7Ovr6+vr6+rq6urq6urp6WtsbGxsbG1tbW1tbW5ubm5vb29vb3BwcHBxcXFxcXJycnJzc3Nzc3Nzc3Nzc3Nzc3NzdHR0dHR0dXV1dXV2dnZ2dnZ3d3d3d3d4eHh4eHh4eHl5eXl5enp6enp6e3t7e3t7fHx8fLKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tbW1tbW1PDw8PD09PT0+Pj8/P0BAQEFBQUJCQkNDQ0RERUVFRfb29vb29vb29vb19fX19fX17Ozs7Ovr6+vr6urq6urq6mtra2tsbGxsbW1tbW1tbm5ubm5vb29vcHBwcHBxcXFxcnJycnJzc3Nzc3Nzc3Nzc3Nzc3NzdHR0dHR0dXV1dXV1dnZ2dnZ2d3d3d3d4eHh4eHh4eHl5eXl5eXp6enp6e3t7e3t7fHyysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tbW1tbW1tTw8PD09PT4+Pz8/P0BAQUFBQUJCQ0NDRERERUVFRkZH9vb29vb29vX19fX19fX19ezs7Ozs6+vr6+vq6urq6upqa2tra2xsbGxsbW1tbW1tbm5ubm9vb29vcHBwcHFxcXFxcnJycnNzc3Nzc3Nzc3Nzc3Nzc3NzdHR0dHR0dXV1dXV1dnZ2dnZ2d3d3d3d3eHh4eHh4eHl5eXl5eXp6enp6ent7e3t7srKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW1tbW1tbU8PT09PT4+Pz8/QEBAQUFBQkJDQ0NDRERFRUVFRkZHR/b29vb19fX19fX19fX19ezs7Ozs7Ozr6+vr6+vq6upqampra2tra2xsbGxsbW1tbW1ubm5ubm9vb29wcHBwcHFxcXFycnJycnNzc3Nzc3Nzc3Nzc3Nzc3NzdHR0dHR0dXV1dXV1dnZ2dnZ2d3d3d3d3eHh4eHh4eHl5eXl5eXp6enp6ent7e7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tbW1tbU9PT09Pj4/Pz8/QEBBQUFCQkJDQ0NERERFRUVGRkdHR0dI9vX19fX19fX19fX19PTt7Ozs7Ozs7Ovr6+vr6+ppampqampra2trbGxsbGxtbW1tbW1ubm5ub29vb29wcHBwcXFxcXFycnJycnNzc3Nzc3Nzc3Nzc3Nzc3NzdHR0dHR0dXV1dXV1dnZ2dnZ2d3d3d3d3eHh4eHh4eHl5eXl5eXp6enp6enuysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tbW1tbW1PT0+Pj4/Pz9AQEFBQUFCQkNDQ0NEREVFRUZGRkdHR0hISPX19fX19fX19fX09PT07e3t7Ozs7Ozs6+vr6+vraWlpampqamtra2trbGxsbGxtbW1tbW5ubm5ub29vb3BwcHBwcXFxcXFycnJyc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3R0dHR0dXV1dXV1dnZ2dnZ2d3d3d3d3eHh4eHh4eHl5eXl5eXp6enp6srKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW1tbW1PT0+Pj8/Pz9AQEFBQUJCQkNDQ0RERUVFRUZGR0dHR0hISUlK9fX19fX19PT09PT09O3t7e3s7Ozs7Ozs6+vraGlpaWlqampqamtra2trbGxsbG1tbW1tbW5ubm5vb29vb3BwcHBxcXFxcXJycnJyc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3R0dHR0dHV1dXV1dXZ2dnZ2d3d3d3d3eHh4eHh4eHh5eXl5eXl6erKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tbW1tT4+Pj8/P0BAQUFBQUJCQ0NDQ0RERUVFRkZGR0dHSEhJSUlKSvX19fX09PT09PT09PTt7e3t7ezs7Ozs7OzraGhoaWlpaWlqampqamtra2tsbGxsbG1tbW1tbm5ubm5vb29vcHBwcHBxcXFxcXJycnJzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3R0dHR0dHV1dXV1dXZ2dnZ2dnd3d3d3eHh4eHh4eHh5eXl5eXmysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tbW1tT4+Pz8/QEBAQUFBQkJCQ0NDRERFRUVFRkZHR0dISEhJSUpKSkpL9fT09PT09PT09PPz7e3t7e3t7Ozs7OzsZ2doaGhoaWlpaWpqampqa2tra2tsbGxsbW1tbW1tbm5ubm9vb29vcHBwcHBxcXFxcnJycnJzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3R0dHR0dHV1dXV1dXZ2dnZ2dnd3d3d3d3h4eHh4eHh5eXl5srKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW1tbU/Pz8/QEBBQUFBQkJDQ0NERERFRUVGRkdHR0dISElJSUpKSktLTPT09PT09PT08/Pz8+7u7e3t7e3s7Ozs7GdnZ2hoaGhpaWlpaWpqampqa2tra2xsbGxsbW1tbW1ubm5ubm9vb29vcHBwcHFxcXFxcnJycnNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3R0dHR0dHV1dXV1dXZ2dnZ2dnd3d3d3d3h4eHh4eHh5ebKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tbU/Pz9AQEBBQUFCQkNDQ0NEREVFRUVGRkdHR0hISElJSkpKS0tLTExM9PT09PTz8/Pz8+7u7u7t7e3t7e3s7GZnZ2dnaGhoaGhpaWlpaWpqampra2tra2xsbGxtbW1tbW1ubm5ubm9vb29wcHBwcHFxcXFycnJycnNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3N0dHR0dHV1dXV1dXZ2dnZ2dnd3d3d3d3h4eHh4eHiysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tbW1Pz9AQEFBQUJCQkNDQ0REREVFRUZGR0dHR0hISUlKSkpKS0tMTExMTU308/Pz8/Pz8/Pu7u7u7u3t7e3t7WZmZmdnZ2dnaGhoaGhpaWlpampqampra2trbGxsbGxtbW1tbW5ubm5ub29vb29wcHBwcXFxcXFycnJyc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3N0dHR0dHR1dXV1dXZ2dnZ2dnd3d3d3d3h4eHh4srKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbW1P0BAQUFBQUJCQ0NDQ0RERUVFRkZGR0dHSEhISUlKSkpLS0tMTExNTU1O8/Pz8/Pz8/Pz7u7u7u7u7e3t7WVlZmZmZmdnZ2doaGhoaGlpaWlpampqamtra2trbGxsbG1tbW1tbW5ubm5ub29vb3BwcHBwcXFxcXJycnJyc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3N0dHR0dHR1dXV1dXV2dnZ2dnZ3d3d3d3h4eLKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbW1tUBAQUFBQkJCQ0NDRERFRUVFRkZHR0dHSEhJSUpKSkpLS0xMTE1NTU5OTk7z8/Pz8/Pz8u/u7u7u7u7t7WVlZWVmZmZmZ2dnZ2hoaGhoaGlpaWlqampqamtra2tsbGxsbG1tbW1tbW5ubm5vb29vb3BwcHBxcXFxcXJycnJzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3N0dHR0dHR1dXV1dXV2dnZ2dnZ3d3d3d3eysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLW1tUBBQUFBQkJDQ0NDRERFRUVGRkZHR0dISElJSUpKSktLTExMTE1NTk5OTk9P8/Pz8/Ly8vLv7+7u7u7u7u5kZWVlZWZmZmZmZ2dnZ2hoaGhoaWlpaWlqampqa2tra2tsbGxsbW1tbW1tbm5ubm5vb29vcHBwcHBxcXFxcnJycnJzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3N0dHR0dHR1dXV1dXV2dnZ2dnZ3d3d3srKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1tbVBQUFCQkJDQ0NEREVFRUVGRkdHR0hISElJSkpKSktLTExMTU1OTk5OT09PUFDz8vLy8vLy7+/v7u7u7u5kZGRkZWVlZWZmZmZnZ2dnaGhoaGhoaWlpaWpqampqa2tra2xsbGxsbW1tbW1tbm5ubm9vb29vcHBwcHFxcXFxcnJycnNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3N0dHR0dHR1dXV1dXV2dnZ2dnZ3d7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0tbVBQUFCQkNDQ0REREVFRUZGR0dHR0hISUlJSkpKS0tMTExMTU1OTk5PT09QUFBQ8vLy8vLy8u/v7+/u7u5jY2RkZGRlZWVlZmZmZmdnZ2dnaGhoaGhpaWlpaWpqampra2tra2xsbGxtbW1tbW1ubm5ubm9vb29wcHBwcHFxcXFycnJycnNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3NzdHR0dHR1dXV1dXV2dnZ2dnaysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tLVBQUJCQ0NDQ0RERUVFRUZGR0dHSEhISUlKSkpLS0tMTExNTU5OTk5PT1BQUFBRUVLy8vLy8vDv7+/v7+5jY2NjZGRkZGVlZWVlZmZmZmdnZ2doaGhoaGhpaWlpampqampra2trbGxsbGxtbW1tbW1ubm5ub29vb29wcHBwcXFxcXFycnJyc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3NzdHR0dHR0dXV1dXV1dnZ2srKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tLS1QkJCQ0NDRERERUVFRkZHR0dHSEhJSUpKSkpLS0xMTExNTk5OTk9PUFBQUFFRUVJS8vLx8fHw8O/v7+/vYmNjY2NkZGRkZGVlZWVmZmZmZ2dnZ2hoaGhoaGlpaWlpampqamtra2trbGxsbGxtbW1tbW5ubm5ub29vb3BwcHBwcXFxcXJycnJyc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3NzdHR0dHR0dXV1dXV1drKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLS0QkJDQ0NDRERFRUVGRkZHR0dISEhJSUpKSktLS0xMTE1OTk5OT09PUFBQUVFRUlJSUvHx8fHx8PDw7+/vYmJiYmNjY2NkZGRkZWVlZWZmZmZmZ2dnZ2hoaGhoaGlpaWlqampqamtra2tsbGxsbG1tbW1tbW5ubm5vb29vb3BwcHBxcXFxcXJycnJyc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3NzdHR0dHR0dXV1dXWysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLS0tEJDQ0NEREVFRUVGRkdHR0dISElJSkpKSktLTExMTU1OTk5PT09QUFBQUVFSUlJSU1NU8fHx8fDw8PDvYWFiYmJiY2NjY2RkZGRlZWVlZWZmZmZnZ2dnaGhoaGhoaWlpaWlqampqa2tra2tsbGxsbG1tbW1tbm5ubm5vb29vcHBwcHBxcXFxcXJycnJzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3NzdHR0dHR0dXV1srKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0tENDQ0NEREVFRUZGRkdHR0hISUlJSkpKS0tMTExMTU5OTk5PT1BQUFBRUVJSUlJTU1NUVPHx8fHw8PDwYWFhYWJiYmJjY2NjY2RkZGRlZWVlZmZmZmdnZ2dnaGhoaGhoaWlpaWpqampqa2tra2tsbGxsbW1tbW1tbm5ubm9vb29vcHBwcHFxcXFxcnJycnJzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3R0dHR0dbKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0tLRDQ0RERUVFRUZGR0dHSEhISUlKSkpKS0tMTExNTk5OTk9PUFBQUFFRUVJSUlNTU1RUVFRV8PDw8PDwYGBhYWFhYWJiYmJjY2NjZGRkZGVlZWVmZmZmZmdnZ2doaGhoaGhpaWlpaWpqampqa2tra2xsbGxsbW1tbW1ubm5ubm9vb29wcHBwcHFxcXFxcnJycnNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3R0dHSysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztLRDRERERUVFRkZHR0dHSEhJSUlKSkpLS0xMTExNTk5OT09PUFBQUVFRUlJSUlNTVFRUVFVVVlbw8PDw8GBgYGBhYWFhYmJiYmNjY2NkZGRkZGVlZWVmZmZmZ2dnZ2hoaGhoaGhpaWlpampqampra2tra2xsbGxtbW1tbW1ubm5ub29vb29wcHBwcHFxcXFycnJycnNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3R0srKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs7S0RERFRUVFRkZHR0dISEhJSUpKSktLS0xMTE1OTk5OT09QUFBQUVFSUlJSU1NUVFRUVVVVVlZX8PDw8F9fYGBgYGFhYWFiYmJiYmNjY2NkZGRkZWVlZWZmZmZnZ2dnZ2hoaGhoaGlpaWlpampqampra2trbGxsbGxtbW1tbW5ubm5ub29vb29wcHBwcXFxcXFycnJyc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs7O0RERFRUVGRkdHR0dISElJSkpKSktLTExMTE5OTk5PT1BQUFBRUVJSUlJTU1NUVFRVVVVWVldXV1dY8F9fX19gYGBgYWFhYWFiYmJiY2NjY2RkZGRlZWVlZWZmZmZnZ2dnaGhoaGhoaGlpaWlpampqamtra2trbGxsbG1tbW1tbW5ubm5ub29vb3BwcHBwcXFxcXJycnJyc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3OysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7OztEVFRUZGRkdHR0hISElJSkpKS0tLTExMTU5OTk9PT1BQUFFRUVJSUlNTU1RUVFRVVVZWVldXV1hYWF5eX19fX19gYGBgYWFhYWJiYmJjY2NjY2RkZGRlZWVlZmZmZmdnZ2dnaGhoaGhoaGlpaWlqampqamtra2tsbGxsbG1tbW1tbm5ubm5vb29vb3BwcHBxcXFxcXJycnJzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3NzsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7Ozs0VFRUZGR0dHR0hISUlKSkpKS0tMTExNTk5OT09PUFBQUFFRUlJSUlNTVFRUVFVVVlZWV1dXV1hYWVleXl5eX19fX2BgYGBhYWFhYmJiYmJjY2NjZGRkZGVlZWVmZmZmZmdnZ2doaGhoaGhoaWlpaWlqampqa2tra2tsbGxsbW1tbW1tbm5ubm5vb29vcHBwcHBxcXFxcnJycnJzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzs0VFRkZGR0dHSEhJSUlKSkpLS0xMTExOTk5OT09QUFBQUVFSUlJSU1NTVFRUVVVVVlZXV1dXWFhZWVlZXl5eXl5fX19fYGBgYGBhYWFhYmJiYmNjY2NkZGRkZGVlZWVmZmZmZ2dnZ2hoaGhoaGhoaWlpaWpqampqa2tra2xsbGxsbW1tbW1tbm5ubm9vb29vcHBwcHFxcXFxcnJycnNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3OysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzs7NFRkZHR0dISEhJSUpKSkpLS0xMTE1OTk5PT1BQUFBRUVFSUlJTU1NUVFRUVVVWVldXV1dYWFhZWVlaWl1eXl5eXl5fX19fYGBgYGFhYWFiYmJiYmNjY2NkZGRkZWVlZWZmZmZnZ2dnZ2hoaGhoaGhpaWlpaWpqampra2tra2xsbGxtbW1tbW1ubm5ubm9vb29wcHBwcHFxcXFycnJycnNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3NzsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys7NGRkdHR0dISElJSUpKSktLTExMTE5OTk9PT1BQUFFRUVJSUlJTU1RUVFRVVVZWVldXV1hYWFlZWVlaWltdXV1eXl5eXl9fX19gYGBgYWFhYWFiYmJiY2NjY2RkZGRlZWVlZWZmZmZnZ2dnaGhoaGhoaGhpaWlpampqampra2trbGxsbGxtbW1tbW1ubm5ub29vb29wcHBwcXFxcXFycnJyc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrOzRkdHR0hISElJSkpKS0tLTExMTU5OT09PUFBQUFFRUlJSUlNTVFRUVFVVVVZWV1dXV1hYWVlZWVpaW1tbXV1dXV5eXl5eX19fX19gYGBgYWFhYWJiYmJjY2NjY2RkZGRlZWVlZmZmZmdnZ2doaGhoaGhoaGlpaWlpampqamtra2trbGxsbG1tbW1tbW5ubm5ub29vb3BwcHBwcXFxcXJycnJyc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3OysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKzR0dHR0hISUlKSkpKS0tMTExMTk5OT09QUFBQUVFSUlJSU1NTVFRUVVVVVlZXV1dXWFhYWVlZWlpaW1tbXFxdXV1dXl5eXl5eX19fX2BgYGBhYWFhYmJiYmJjY2NjZGRkZGVlZWVmZmZmZmdnZ2doaGhoaGhoaGlpaWlqampqamtra2tsbGxsbG1tbW1tbW5ubm5vb29vb3BwcHBxcXFxcXJycnJzc3Nzc3Nzc3Nzc3Nzc3Nzc3NzsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKys0dHSEhISUlKSkpLS0tMTExOTk5PT1BQUFBRUVFSUlJTU1NUVFRUVVVWVlZXV1dYWFhZWVlZWlpbW1tcXFxcXFxdXV1dXl5eXl5fX19fYGBgYGBhYWFhYmJiYmNjY2NkZGRkZGVlZWVmZmZmZ2dnZ2hoaGhoaGhoaWlpaWlqampqa2tra2tsbGxsbG1tbW1tbm5ubm5vb29vcHBwcHBxcXFxcnJycnJzc3Nzc3Nzc3Nzc3Nzc3Nzc7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyskdHSEhJSUpKSkpLS0xMTE1OTk9PT1BQUFFRUVJSUlJTU1RUVFRVVVZWVldXV1dYWFlZWVlaWltbXFxcXFxcXFxcXF1dXV1eXl5eXl5fX19fYGBgYGFhYWFiYmJiY2NjY2NkZGRkZWVlZWZmZmZnZ2dnZ2hoaGhoaGhoaWlpaWpqampqa2tra2xsbGxsbW1tbW1tbm5ubm9vb29vcHBwcHFxcXFxcnJycnJzc3Nzc3Nzc3Nzc3Nzc3OysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJISElJSUpKSktLTExMTE5OTk9PUFBQUFFRUlJSUlNTVFRUVFVVVVZWV1dXV1hYWVlZWVpaWlxcXFxcXFxcXFxcXFxcXV1dXV1eXl5eXl9fX19gYGBgYWFhYWFiYmJiY2NjY2RkZGRlZWVlZWZmZmZnZ2dnaGhoaGhoaGhpaWlpaWpqampra2tra2xsbGxsbW1tbW1ubm5ubm9vb29wcHBwcHFxcXFxcnJycnNzc3Nzc3Nzc3Nzc3NzsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJISElJSkpKSktLTExMTk5OT09QUFBQUVFSUlJSU1NTVFRUVVVVVlZXV1dXWFhYWVlZWlpaXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eX19fX19gYGBgYWFhYWJiYmJjY2NjZGRkZGRlZWVlZmZmZmdnZ2doaGhoaGhoaGhpaWlpampqampra2tra2xsbGxtbW1tbW1ubm5ub29vb29wcHBwcXFxcXFycnJycnNzc3Nzc3Nzc3Nzc7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJISUlJSkpKS0tMTExMTk5PT09QUFBRUVFSUlJTU1NUVFRUVVVWVlZXV1dYWFhZWVlZWlpcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5eX19fX2BgYGBhYWFhYmJiYmJjY2NjZGRkZGVlZWVmZmZmZmdnZ2doaGhoaGhoaGlpaWlpampqampra2trbGxsbGxtbW1tbW5ubm5ub29vb3BwcHBwcXFxcXFycnJyc3Nzc3Nzc3Nzc3OysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKySUlKSkpLS0tMTExOTk9PT1BQUFBRUVJSUlJTU1RUVFRVVVZWVldXV1dYWFlZWVlaWlxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5fX19fYGBgYGBhYWFhYmJiYmNjY2NkZGRkZWVlZWVmZmZmZ2dnZ2hoaGhoaGhoaGlpaWlqampqamtra2trbGxsbG1tbW1tbW5ubm5vb29vb3BwcHBwcXFxcXJycnJyc3Nzc3Nzc3NzsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKySUpKSkpLS0xMTE5OTk9PUFBQUFFRUlJSUlNTU1RUVFVVVVZWV1dXV1hYWVlZWVpcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl9fX19fYGBgYGFhYWFiYmJiY2NjY2NkZGRkZWVlZWZmZmZnZ2dnZ2hoaGhoaGhoaWlpaWlqampqamtra2tsbGxsbG1tbW1tbm5ubm5vb29vb3BwcHBxcXFxcXJycnJzc3Nzc3Nzc7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyskpKSktLS0xMTE5OT09QUFBQUVFRUlJSU1NTVFRUVFVVVlZXV1dXWFhYWVlZWlxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV1eXl5eXl9fX19gYGBgYWFhYWFiYmJiY2NjY2RkZGRlZWVlZmZmZmZnZ2dnaGhoaGhoaGhoaWlpaWlqampqa2tra2tsbGxsbW1tbW1tbm5ubm5vb29vcHBwcHBxcXFxcnJycnJzc3Nzc3OysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyskpKSktLTExMTk5PT09QUFBRUVFSUlJSU1NUVFRUVVVWVlZXV1dYWFhZWVlZXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eX19fX2BgYGBgYWFhYWJiYmJjY2NjZGRkZGRlZWVlZmZmZmdnZ2doaGhoaGhoaGhoaWlpaWpqampqa2tra2xsbGxsbW1tbW1ubm5ubm9vb29vcHBwcHFxcXFxcnJycnNzc3NzsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJKS0tMTExOTk9PT1BQUFBRUVJSUlJTU1RUVFRVVVVWVldXV1dYWFlZWVlcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5eX19fX2BgYGBhYWFhYmJiYmJjY2NjZGRkZGVlZWVmZmZmZ2dnZ2doaGhoaGhoaGhpaWlpaWpqampra2tra2xsbGxtbW1tbW1ubm5ubm9vb29wcHBwcHFxcXFycnJycnNzc7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJKS0tMTExOTk9PUFBQUFFRUlJSUlNTU1RUVFVVVVZWV1dXV1hYWFlZWVxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1dXl5eXl5fX19fYGBgYGFhYWFhYmJiYmNjY2NkZGRkZWVlZWVmZmZmZ2dnZ2hoaGhoaGhoaGhpaWlpampqampra2trbGxsbGxtbW1tbW1ubm5ub29vb29wcHBwcXFxcXFycnJyc3OysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJLS0xMTE5OT09QUFBQUVFRUlJSU1NTVFRUVFVVVlZWV1dXWFhYWVlZXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl9fX19fYGBgYGFhYWFiYmJiY2NjY2NkZGRkZWVlZWZmZmZnZ2dnaGhoaGhoaGhoaGlpaWlpampqamtra2trbGxsbG1tbW1tbW5ubm5ub29vb3BwcHBwcXFxcXJycnJysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyS0xMTk5PT09QUFBRUVFSUlJSU1NUVFRUVVVWVlZXV1dXWFhZWVlcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eXl9fX19gYGBgYWFhYWJiYmJiY2NjY2RkZGRlZWVlZmZmZmZnZ2dnaGhoaGhoaGhoaGlpaWlqampqamtra2tsbGxsbG1tbW1tbW5ubm5vb29vb3BwcHBxcXFxcXJycrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyTExMTk5PT1BQUFBRUVJSUlJTU1RUVFRVVVVWVldXV1dYWFlZWVxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eX19fX2BgYGBgYWFhYWJiYmJjY2NjZGRkZGRlZWVlZmZmZmdnZ2doaGhoaGhoaGhoaWlpaWlqampqa2tra2tsbGxsbW1tbW1tbm5ubm5vb29vcHBwcHBxcXFxcnKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyskxOTk9PUFBQUFFRUlJSUlNTU1RUVFVVVVZWV1dXV1hYWFlZXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5eX19fX2BgYGBhYWFhYmJiYmNjY2NjZGRkZGVlZWVmZmZmZ2dnZ2doaGhoaGhoaGhoaWlpaWpqampqa2tra2xsbGxsbW1tbW1tbm5ubm9vb29vcHBwcHFxcXFxsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyskxOT09PUFBQUVFRUlJSU1NTVFRUVFVVVlZWV1dXWFhYWVlcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1dXl5eXl5fX19fYGBgYGFhYWFhYmJiYmNjY2NkZGRkZWVlZWVmZmZmZ2dnZ2hoaGhoaGhoaGhpaWlpaWpqampra2tra2xsbGxsbW1tbW1ubm5ubm9vb29wcHBwcHFxcbKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysk5PT09QUFBQUVFSUlJSU1NUVFRUVVVWVlZXV1dXWFhZWVxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl9fX19fYGBgYGFhYWFiYmJiY2NjY2NkZGRkZWVlZWZmZmZnZ2dnaGhoaGhoaGhoaGhpaWlpampqampra2trbGxsbGxtbW1tbW1ubm5ub29vb29wcHBwcXGysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJPT1BQUFBRUVJSUlJTU1NUVFRVVVVWVldXV1dYWFlZXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eXl9fX19gYGBgYWFhYWJiYmJiY2NjY2RkZGRlZWVlZmZmZmZnZ2dnaGhoaGhoaGhoaGlpaWlpampqamtra2trbGxsbGxtbW1tbW5ubm5ub29vb3BwcHBwsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJPUFBQUFFRUVJSUlNTU1RUVFRVVVZWV1dXV1hYWFlcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eX19fX2BgYGBgYWFhYWJiYmJjY2NjZGRkZGRlZWVlZmZmZmdnZ2doaGhoaGhoaGhoaGlpaWlqampqamtra2trbGxsbG1tbW1tbW5ubm5vb29vb3BwcLKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJPUFBQUVFRUlJSUlNTVFRUVFVVVlZWV1dXWFhYWVxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5eX19fX2BgYGBhYWFhYmJiYmNjY2NjZGRkZGVlZWVmZmZmZ2dnZ2doaGhoaGhoaGhoaWlpaWlqampqamtra2tsbGxsbG1tbW1tbm5ubm5vb29vcHCysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyUFBQUVFSUlJSU1NUVFRUVVVVVlZXV1dXWFhZXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1dXl5eXl5fX19fYGBgYGFhYWFhYmJiYmNjY2NkZGRkZWVlZWVmZmZmZ2dnZ2hoaGhoaGhoaGhoaWlpaWpqampqa2tra2tsbGxsbW1tbW1tbm5ubm9vb29vsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyUFBRUVJSUlJTU1NUVFRVVVVWVldXV1dYWFhcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl9fX19fYGBgYGFhYWFiYmJiY2NjY2RkZGRkZWVlZWZmZmZnZ2dnaGhoaGhoaGhoaGhpaWlpaWpqampqa2tra2xsbGxsbW1tbW1ubm5ubm9vb7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyUFFRUVJSUlNTU1RUVFRVVVZWVldXV1hYWFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eXl9fX19gYGBgYWFhYWJiYmJiY2NjY2RkZGRlZWVlZmZmZmZnZ2dnaGhoaGhoaGhoaGhpaWlpaWpqampra2tra2xsbGxtbW1tbW1ubm5ubm+ysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyUVFRUlJSUlNTVFRUVFVVVlZWV1dXV1hYXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eX19fX2BgYGBgYWFhYWJiYmJjY2NjZGRkZGVlZWVlZmZmZmdnZ2doaGhoaGhoaGhoaGhpaWlpampqampra2trbGxsbGxtbW1tbW5ubm5usrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyslFSUlJSU1NUVFRUVVVVVlZXV1dXWFhcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5fX19fX2BgYGBhYWFhYmJiYmNjY2NjZGRkZGVlZWVmZmZmZ2dnZ2doaGhoaGhoaGhoaGlpaWlpampqamtra2trbGxsbG1tbW1tbW5ubrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyslJSUlJTU1NUVFRVVVVWVldXV1dYWFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1dXl5eXl5fX19fYGBgYGFhYWFhYmJiYmNjY2NkZGRkZWVlZWZmZmZmZ2dnZ2hoaGhoaGhoaGhoaGlpaWlqampqamtra2tsbGxsbG1tbW1tbW6ysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyslJSUlNTU1RUVFRVVVZWVldXV1hYXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl9fX19gYGBgYGFhYWFiYmJiY2NjY2RkZGRkZWVlZWZmZmZnZ2dnaGhoaGhoaGhoaGhoaWlpaWlqampqa2tra2tsbGxsbW1tbW1tsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJSUlNTVFRUVFVVVlZWV1dXV1hcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eXl9fX19gYGBgYWFhYWJiYmJiY2NjY2RkZGRlZWVlZmZmZmdnZ2dnaGhoaGhoaGhoaGhoaWlpaWpqampqa2tra2xsbGxsbW1tbbKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJSU1NTVFRUVVVVVlZXV1dXWFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXV5eXl5eX19fX2BgYGBhYWFhYWJiYmJjY2NjZGRkZGVlZWVlZmZmZmdnZ2doaGhoaGhoaGhoaGhpaWlpaWpqampra2tra2xsbGxtbW2ysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJTU1NUVFRUVVVWVldXV1dYXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5fX19fX2BgYGBhYWFhYmJiYmNjY2NjZGRkZGVlZWVmZmZmZ2dnZ2hoaGhoaGhoaGhoaGhpaWlpampqampra2trbGxsbGxtsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJTU1RUVFRVVVZWVldXV1hcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl5fX19fYGBgYGFhYWFiYmJiYmNjY2NkZGRkZWVlZWZmZmZmZ2dnZ2hoaGhoaGhoaGhoaGlpaWlpampqamtra2trbGxsbLKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyVFRUVFVVVVZWV1dXV1xcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl9fX19gYGBgYGFhYWFiYmJiY2NjY2RkZGRkZWVlZWZmZmZnZ2dnaGhoaGhoaGhoaGhoaGlpaWlqampqamtra2tsbGyysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyVFRUVVVVVlZXV1dXXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eXl9fX19gYGBgYWFhYWJiYmJjY2NjY2RkZGRlZWVlZmZmZmdnZ2dnaGhoaGhoaGhoaGhoaWlpaWlqampqa2tra2tssrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyVFRUVVVWVlZXV1dYXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXV5eXl5eX19fX2BgYGBhYWFhYWJiYmJjY2NjZGRkZGVlZWVlZmZmZmdnZ2doaGhoaGhoaGhoaGhoaWlpaWpqampqa2tra7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyslRVVVZWVldXV1dcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5fX19fX2BgYGBhYWFhYmJiYmNjY2NkZGRkZGVlZWVmZmZmZ2dnZ2hoaGhoaGhoaGhoaGhpaWlpaWpqampqa2uysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyslVVVVZWV1dXV1xcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl5fX19fYGBgYGFhYWFiYmJiYmNjY2NkZGRkZWVlZWZmZmZmZ2dnZ2hoaGhoaGhoaGhoaGhpaWlpampqamprsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyslVVVlZXV1dXXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl9fX19gYGBgYGFhYWFiYmJiY2NjY2RkZGRkZWVlZWZmZmZnZ2dnaGhoaGhoaGhoaGhoaGlpaWlpampqarKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyslVWVlZXV1dcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eX19fX19gYGBgYWFhYWJiYmJjY2NjY2RkZGRlZWVlZmZmZmdnZ2dnaGhoaGhoaGhoaGhoaGlpaWlpamqysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyslZWVldXV1xcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXV5eXl5eX19fX2BgYGBhYWFhYWJiYmJjY2NjZGRkZGVlZWVlZmZmZmdnZ2doaGhoaGhoaGhoaGhoaGlpaWlqsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJWV1dXXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5fX19fX2BgYGBhYWFhYmJiYmNjY2NkZGRkZGVlZWVmZmZmZ2dnZ2hoaGhoaGhoaGhoaGhoaWlpabKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJXV1dcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl5fX19fYGBgYGFhYWFiYmJiYmNjY2NkZGRkZWVlZWZmZmZmZ2dnZ2hoaGhoaGhoaGhoaGhoaWmysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJXV1xcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl9fX19gYGBgYGFhYWFiYmJiY2NjY2RkZGRlZWVlZWZmZmZnZ2dnaGhoaGhoaGhoaGhoaGhpsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJXXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eX19fX19gYGBgYWFhYWJiYmJjY2NjY2RkZGRlZWVlZmZmZmdnZ2dnaGhoaGhoaGhoaGhoaLKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXV5eXl5eX19fX2BgYGBhYWFhYWJiYmJjY2NjZGRkZGVlZWVmZmZmZmdnZ2doaGhoaGhoaGhoaGiysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5fX19fYGBgYGBhYWFhYmJiYmNjY2NkZGRkZGVlZWVmZmZmZ2dnZ2hoaGhoaGhoaGhosrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl5fX19fYGBgYGFhYWFiYmJiYmNjY2NkZGRkZWVlZWZmZmZnZ2dnZ2hoaGhoaGhoaLKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV1eXl5eXl9fX19gYGBgYWFhYWFiYmJiY2NjY2RkZGRlZWVlZWZmZmZnZ2dnaGhoaGhoaGiysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eX19fX19gYGBgYWFhYWJiYmJjY2NjY2RkZGRlZWVlZmZmZmdnZ2doaGhoaGhosrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5eX19fX2BgYGBhYWFhYmJiYmJjY2NjZGRkZGVlZWVmZmZmZmdnZ2doaGhoaLKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5fX19fYGBgYGBhYWFhYmJiYmNjY2NkZGRkZGVlZWVmZmZmZ2dnZ2hoaGiysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyslxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl5fX19fYGBgYGFhYWFiYmJiY2NjY2NkZGRkZWVlZWZmZmZnZ2dnZ2hosrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyslxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV1eXl5eXl9fX19gYGBgYWFhYWFiYmJiY2NjY2RkZGRlZWVlZWZmZmZnZ2dnaLKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyslxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eX19fX19gYGBgYWFhYWJiYmJjY2NjZGRkZGRlZWVlZmZmZmdnZ2eysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyslxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5eX19fX2BgYGBhYWFhYmJiYmJjY2NjZGRkZGVlZWVmZmZmZmdnsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyslxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5fX19fYGBgYGBhYWFhYmJiYmNjY2NkZGRkZWVlZWVmZmZmZ7KysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKyslxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl9fX19fYGBgYGFhYWFiYmJiY2NjY2NkZGRkZWVlZWZmZmaysrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV1eXl5eXl9fX19gYGBgYWFhYWFiYmJiY2NjY2RkZGRlZWVlZWZmsrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eX19fX2BgYGBgYWFhYWJiYmJjY2NjZGRkZGRlZWVlZrKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5eX19fX2BgYGBhYWFhYmJiYmJjY2NjZGRkZGVlZWWysrKysrKysrKysrKysrKysrKysrKysrKysrKysrJcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5fX19fYGBgYGBhYWFhYmJiYmNjY2NkZGRkZWVlsrKysrKysrKysrKysrKysrKysrKysrKysrKysrJcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl9fX19fYGBgYGFhYWFiYmJiY2NjY2NkZGRkZbKysrKysrKysrKysrKysrKysrKysrKysrKysrJcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV1eXl5eXl9fX19gYGBgYWFhYWFiYmJiY2NjY2RkZGSysrKysrKysrKysrKysrKysrKysrKysrKysrJcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eX19fX2BgYGBgYWFhYWJiYmJjY2NjZGRksrKysrKysrKysrKysrKysrKysrKysrKysrKyXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5eX19fX2BgYGBhYWFhYmJiYmJjY2NjZLKysrKysrKysrKysrKysrKysrKysrKysrKyXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1dXl5eXl5fX19fYGBgYGFhYWFhYmJiYmNjY2OysrKysrKysrKysrKysrKysrKysrKysrKyXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl9fX19fYGBgYGFhYWFiYmJiY2NjsrKysrKysrKysrKysrKysrKysrKysrKyXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eXl9fX19gYGBgYWFhYWJiYmJiY7KysrKysrKysrKysrKysrKysrKysrKyXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eX19fX2BgYGBgYWFhYWJiYmKysrKysrKysrKysrKysrKysrKysrKyXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxdXV1dXl5eXl5eX19fX2BgYGBhYWFhYmJisrKysrKysrKysrKysrKysrKysrKyXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1dXl5eXl5fX19fYGBgYGFhYWFhYrKysrKysrKysrKysrKysrKysrKyslxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXF1dXV1eXl5eXl9fX19fYGBgYGFhYWGysrKysrKysrKysrKysrKysrKyslxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eXl9fX19gYGBgYWFhsrKysrKysrKysrKysrKysrKyslxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXV1dXV5eXl5eX19fX2BgYGBgYQ=="};
+</script>
+<script>
+/* V intro (from your v-intro package). Changes: image paths are in the same folder, the app is #shell, and the R-to-replay key was removed. */
+/*!
+ * V — premium app-opening intro (≈3.95 s)
+ * Zero dependencies. HTML5 canvas; the real logo bitmap is split into a V layer and a shards layer
+ * (tools/build_assets.py) so the V can draw itself first.
+ *
+ * Public API (window.VIntro):
+ *   VIntro.play() / VIntro.replay()   start (or restart) the intro
+ *   VIntro.skip()                     jump straight to the app
+ *   VIntro.seek(ms)                   render one static frame (testing)
+ * Event: document 'vintro:complete' fires when the app is revealed.
+ * URL flags: ?intro=off (skip)   ?intro=slow (2x slower)
+ */
+(() => {
+  'use strict';
+
+  /* ------------------------------------------------------------------ config */
+  const config = {
+    auto: true,
+    sound: true,
+    assets: {
+      shards: 'logo-shards.png',      // everything except the V (exact pixels from your logo)
+      v: 'logo-v.png',                // the V alone (outline, inner V, swoosh, star) — exact pixels
+      outline: 'logo-v-outline.png',  // thin silhouette of the V, used for the "pen" stroke pass
+      ink: 'logo-ink.png',            // whole-emblem mask, used for the final light sweep / glitch
+    },
+  };
+
+  // Timeline (ms)
+  const T = {
+    penStart: 500, penEnd: 1350,      // V outline drawn by the pen (left side, then right side, then swoosh/star)
+    fillStart: 1250, fillEnd: 1650,   // solid black fills in right behind the pen
+    lock: 1560,                       // impact + RGB glitch as the V locks
+    edgeSweep: [1450, 1850],          // metallic light along the V's edges
+    shards: 1900,                     // surrounding shards start assembling (only AFTER the V is complete)
+    hold: 2800,                       // complete emblem holds; final light sweep
+    sweep: [2800, 3130],
+    ring: 2800,
+    out: 3300,                        // transition into the app
+    end: 3950,
+  };
+  const REDUCED_END = 1200;
+
+  /* ----------------------------------------------------------------- helpers */
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const prog = (t, a, b) => clamp((t - a) / (b - a));
+  const ease = {
+    outCubic: x => 1 - Math.pow(1 - x, 3),
+    inCubic: x => x * x * x,
+    inOutQuad: x => (x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2),
+    inOutCubic: x => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
+    outExpo: x => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x)),
+  };
+  const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const INK = '12,12,16';
+  const CYAN = '#00e5ff', MAGENTA = '#ff2bd6', BLUE = '#2a5bff';
+
+  /* --------------------------------------------------------------------- DOM */
+  const root = document.documentElement;
+  const $intro = document.getElementById('intro');
+  const $canvas = document.getElementById('intro-fx');
+  const $app = document.getElementById('shell');
+  if (!$intro || !$canvas) return;
+  const ctx = $canvas.getContext('2d', { alpha: true });
+  const params = new URLSearchParams(location.search);
+  const slow = params.get('intro') === 'slow' ? 2 : 1;
+  const reducedMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+
+  /* ---------------------------------------------------------- V pen data */
+  const VD = window.V_DATA;                       // from js/v-data.js: pen paths, draw-order map, V bounding box
+  const IMG = VD ? VD.img : 1254;                 // logo bitmap size (square)
+  const VC = VD ? { x: (VD.bbox[0] + VD.bbox[2]) / 2, y: (VD.bbox[1] + VD.bbox[3]) / 2 } : { x: IMG / 2, y: IMG / 2 };
+  const TM = VD ? Uint8Array.from(atob(VD.time), c => c.charCodeAt(0)) : null;   // 256x256: when each pixel gets drawn
+  if (VD) VD.paths.forEach(p => {                 // cumulative lengths for pen-tip lookup
+    p.cum = [0]; for (let i = 1; i < p.pts.length; i++) p.cum.push(p.cum[i - 1] + Math.hypot(p.pts[i][0] - p.pts[i - 1][0], p.pts[i][1] - p.pts[i - 1][1]));
+  });
+  function penPoint(p) {
+    for (const path of VD.paths) {
+      if (p >= path.t[0] && p <= path.t[1]) {
+        const d = ((p - path.t[0]) / (path.t[1] - path.t[0])) * path.cum[path.cum.length - 1];
+        let i = 1; while (i < path.cum.length - 1 && path.cum[i] < d) i++;
+        const k = (d - path.cum[i - 1]) / ((path.cum[i] - path.cum[i - 1]) || 1);
+        return [lerp(path.pts[i - 1][0], path.pts[i][0], k), lerp(path.pts[i - 1][1], path.pts[i][1], k)];
+      }
+    }
+    const l = VD.paths[VD.paths.length - 1].pts; return l[l.length - 1];
+  }
+  const LINE_ANGLE = VD ? Math.atan2(VD.paths[0].pts[0][1] - VC.y, VD.paths[0].pts[0][0] - VC.x) + Math.PI : -.49; // diagonal line aims at the pen's start point
+
+  /* ------------------------------------------------------------------ layout */
+  let vw = 0, vh = 0, dpr = 1, S = 320, cx = 0, cy = 0, workSize = 512;
+  let work = null, wctx = null;
+  function layout() {
+    vw = window.innerWidth; vh = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    $canvas.width = Math.round(vw * dpr);
+    $canvas.height = Math.round(vh * dpr);
+    S = Math.round(Math.min(Math.min(vw, vh) * 0.56, 520));   // emblem box (square, never stretched)
+    cx = vw / 2; cy = vh / 2;
+    workSize = Math.min(1400, Math.max(256, Math.ceil(S * 1.7 * dpr)));
+    if (!work) { work = document.createElement('canvas'); wctx = work.getContext('2d'); }
+    if (work.width !== workSize) { work.width = work.height = workSize; }
+    wctx.imageSmoothingQuality = 'high';
+    buildBlades();
+  }
+
+  /* ------------------------------------------------------------------ assets */
+  const A = {};                                    // loaded layers (pyramids) and tinted copies
+  function pyramid(img) {                          // full, 1/2, 1/4 res — keeps downscaling crisp on small screens
+    const lv = [{ src: img, f: 1 }];
+    for (let i = 1; i <= 2; i++) {
+      const prev = lv[i - 1].src, c = document.createElement('canvas');
+      c.width = c.height = Math.round(IMG / Math.pow(2, i));
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(prev, 0, 0, c.width, c.height);
+      lv.push({ src: c, f: 1 / Math.pow(2, i) });
+    }
+    return lv;
+  }
+  function pick(pyr, need) {                       // smallest level that still has >= needed pixels
+    let best = pyr[0];
+    for (const l of pyr) if (l.f >= need * .95) best = l;
+    return best;
+  }
+  function tint(src, color) {
+    const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+    const x = c.getContext('2d'); x.drawImage(src, 0, 0);
+    x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
+  function loadImage(src) {
+    return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  }
+  let assetsPromise = null;
+  function loadAssets() {
+    if (assetsPromise) return assetsPromise;
+    const keys = Object.keys(config.assets);
+    assetsPromise = Promise.race([
+      Promise.all(keys.map(k => loadImage(config.assets[k]))).then(imgs => {
+        if (!VD || imgs.some(i => !i)) { A.ok = false; return; }
+        const m = {}; keys.forEach((k, i) => m[k] = imgs[i]);
+        A.shards = pyramid(m.shards); A.v = pyramid(m.v); A.outline = pyramid(m.outline);
+        const v1 = A.v[1].src, ink = m.ink;
+        A.vTints = [tint(v1, CYAN), tint(v1, MAGENTA), tint(v1, BLUE)];            // RGB glitch layers (V only)
+        A.inkTints = [tint(ink, CYAN), tint(ink, MAGENTA), tint(ink, BLUE)];       // RGB glitch layers (whole emblem)
+        A.ink = ink; A.outlineImg = m.outline; A.vImg = m.v;
+        A.sweep = document.createElement('canvas'); A.sweep.width = A.sweep.height = 768;
+        A.mask = document.createElement('canvas'); A.mask.width = A.mask.height = VD.w;
+        A.maskCtx = A.mask.getContext('2d'); A.maskData = A.maskCtx.createImageData(VD.w, VD.h);
+        A.ok = true;
+      }),
+      new Promise(r => setTimeout(r, 4000)),
+    ]);
+    return assetsPromise;
+  }
+
+  /* ---------------------------------------------------- emblem transform */
+  const L = { scale: 1, tx: 0, ty: 0, alpha: 1 };          // global emblem placement (scene 5 moves it to the header)
+  let target;                                              // undefined = unmeasured; null = none; else landing spot
+  function measureTarget() {
+    const el = document.querySelector('[data-intro-target]');
+    if (!el) { target = null; return; }
+    const r = el.getBoundingClientRect();
+    target = r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, size: Math.max(r.width, r.height) } : null;
+  }
+  const impact = t => {                                    // slight scale-up as the V locks, then smooth settle
+    if (t < 1500 || t > 1960) return 1;
+    return t < 1600 ? 1 + .055 * ease.outExpo(prog(t, 1500, 1600)) : 1 + .055 * (1 - ease.inOutCubic(prog(t, 1600, 1950)));
+  };
+  let E = { k: 1, x: 0, y: 0, pv: { x: 0, y: 0 }, zoom: 1, g: 0 };
+  function emblemState(t) {
+    // V is the hero: bigger and dead-centre, then the camera pulls back as the shards assemble around it.
+    const g = ease.inOutCubic(prog(t, T.shards, T.shards + 850));
+    const zoom = lerp(1.42, 1, g);
+    const k = (S * L.scale * zoom * impact(t)) / IMG;
+    E = { k, x: cx + L.tx, y: cy + L.ty, pv: { x: lerp(VC.x, IMG / 2, g), y: lerp(VC.y, IMG / 2, g) }, zoom, g };
+    return E;
+  }
+  function setE() { ctx.setTransform(dpr * E.k, 0, 0, dpr * E.k, dpr * (E.x - E.k * E.pv.x), dpr * (E.y - E.k * E.pv.y)); }
+  function setScreen() { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function updatePlacement(t) {
+    L.scale = 1; L.tx = L.ty = 0; L.alpha = 1;
+    if (t >= T.out - 10 && target === undefined) measureTarget();
+    if (t >= T.out + 50) {
+      const p = ease.inOutCubic(prog(t, T.out + 50, T.out + 550));
+      if (target) { L.scale = lerp(1, target.size / S, p); L.tx = lerp(0, target.x - cx, p); L.ty = lerp(0, target.y - cy, p); }
+      else { L.scale = lerp(1, .72, p); L.ty = lerp(0, -vh * .22, p); L.alpha = 1 - ease.inOutCubic(prog(t, T.out + 300, T.out + 650)); }
+    }
+  }
+
+  /* ------------------------------------------------- layer drawing helpers */
+  function drawPlain(pyr) {                                // under the emblem transform; image coordinates
+    const lv = pick(pyr, E.k * dpr);
+    ctx.drawImage(lv.src, 0, 0, IMG, IMG);
+  }
+  function buildMask(p, soft) {
+    const d = A.maskData.data, pv = p * (1 + soft) * 255, sf = soft * 255, n = TM.length;
+    for (let i = 0, j = 3; i < n; i++, j += 4) {
+      const a = (pv - TM[i]) / sf;
+      d[j] = a <= 0 ? 0 : a >= 1 ? 255 : (a * 255) | 0;
+    }
+    A.maskCtx.putImageData(A.maskData, 0, 0);
+  }
+  function drawRevealed(pyr, p, soft) {                    // stroke-reveal: pixels appear in pen order
+    if (p <= 0) return;
+    if (p >= 1) { drawPlain(pyr); return; }
+    buildMask(p, soft);
+    const lv = pick(pyr, workSize / IMG);
+    wctx.globalCompositeOperation = 'source-over';
+    wctx.clearRect(0, 0, workSize, workSize);
+    wctx.drawImage(lv.src, 0, 0, workSize, workSize);
+    wctx.globalCompositeOperation = 'destination-in';
+    wctx.drawImage(A.mask, 0, 0, workSize, workSize);
+    ctx.drawImage(work, 0, 0, IMG, IMG);
+  }
+  function sweepBand(srcImg, p, bw, alpha, ang) {          // light band confined to a layer's opaque pixels
+    if (p <= 0 || p >= 1) return;
+    const c = A.sweep.getContext('2d'), W = 768;
+    c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, W); c.drawImage(srcImg, 0, 0, W, W);
+    c.globalCompositeOperation = 'source-in';
+    const dx = Math.cos(ang), dy = Math.sin(ang), u = lerp(-.25, 1.25, ease.inOutCubic(p)) * W, w = W * bw;
+    const mx = W / 2 + (u - W / 2) * dx, my = W / 2 + (u - W / 2) * dy;
+    const g = c.createLinearGradient(mx - dx * w, my - dy * w, mx + dx * w, my + dy * w);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.42, 'rgba(214,222,236,.9)');
+    g.addColorStop(.5, 'rgba(255,255,255,1)'); g.addColorStop(.6, 'rgba(176,186,204,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.fillRect(0, 0, W, W);
+    ctx.globalAlpha = alpha * L.alpha; ctx.drawImage(A.sweep, 0, 0, IMG, IMG); ctx.globalAlpha = 1;
+  }
+  function glitchLayers(tints, g, seed, y0, y1, amount) {  // sliced RGB split, brief
+    if (g <= 0) return;
+    const N = 9, f = tints[0].width / IMG, h = (y1 - y0) / N, dx = amount * g;
+    for (let i = 0; i < N; i++) {
+      const r = hash(seed + i * 3.1), off = (r - .5) * amount * 6 * g * (r > .45 ? 1 : .25), sy = y0 + i * h;
+      ctx.globalAlpha = .72 * g * L.alpha;
+      ctx.drawImage(tints[0], 0, sy * f, IMG * f, h * f, -dx + off, sy, IMG, h + .6);
+      ctx.drawImage(tints[1], 0, sy * f, IMG * f, h * f, dx + off * .6, sy, IMG, h + .6);
+      if (r > .72) { ctx.globalAlpha = .55 * g * L.alpha; ctx.drawImage(tints[2], 0, sy * f, IMG * f, h * f, off * 1.5, sy, IMG, h + .6); }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* -------------------------------------------------------------- V drawing */
+  const penEase = ease.inOutQuad;
+  function drawV(t) {
+    // RGB glitch at lock — drawn UNDER the V so the black stays crisp and only coloured edges peek out
+    glitchLayers(A.vTints, glitchAmt(t, GL_LOCK), Math.floor(t / 32) * 7.3, VD.bbox[1], VD.bbox[3], 16);
+    ctx.globalAlpha = L.alpha;
+    const p1 = penEase(prog(t, T.penStart, T.penEnd)), p2 = ease.outCubic(prog(t, T.fillStart, T.fillEnd));
+    if (p2 < 1) drawRevealed(A.outline, p1, .04);          // fine pen line first…
+    drawRevealed(A.v, p2, .07);                            // …then solid black floods in behind it
+    ctx.globalAlpha = 1;
+    // metallic light along the V's edges
+    sweepBand(A.outlineImg, prog(t, T.edgeSweep[0], T.edgeSweep[1]), .09, 1, -.55);
+    sweepBand(A.vImg, prog(t, T.edgeSweep[0] + 40, T.edgeSweep[1] + 40), .12, .32, -.55);
+    // the pen tip
+    if (p1 > 0 && p1 < 1) {
+      const [px, py] = penPoint(p1), r = 3 / E.k, tr = penPoint(Math.max(0, p1 - .035));
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = `rgba(${INK},.55)`; ctx.lineWidth = 1.4 / E.k;
+      ctx.beginPath(); ctx.moveTo(tr[0], tr[1]); ctx.lineTo(px, py); ctx.stroke();
+      ctx.fillStyle = CYAN; ctx.globalAlpha = .6; ctx.beginPath(); ctx.arc(px - 1.6 / E.k, py, r * .8, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = MAGENTA; ctx.beginPath(); ctx.arc(px + 1.6 / E.k, py, r * .8, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = 1; ctx.fillStyle = `rgb(${INK})`; ctx.beginPath(); ctx.arc(px, py, r, 0, 6.2832); ctx.fill();
+    }
+  }
+
+  /* -------------------------------------------- surrounding shards assemble */
+  const WEDGES = 10, ORDER = [0, 5, 2, 7, 4, 9, 6, 1, 8, 3];
+  const SH_CENTER = { x: 640, y: 600 };
+  const wedgeStart = i => T.shards + i * 28, WEDGE_DUR = 620;
+  const SHARDS_DONE = T.shards + (WEDGES - 1) * 28 + WEDGE_DUR;
+  function drawShardsLayer(t) {
+    if (t < T.shards) return;
+    if (t >= SHARDS_DONE - 20) { ctx.globalAlpha = L.alpha; drawPlain(A.shards); ctx.globalAlpha = 1; return; }
+    const lv = pick(A.shards, E.k * dpr), R = IMG * 1.6;
+    for (let i = 0; i < WEDGES; i++) {
+      const slot = ORDER[i], p = ease.outExpo(prog(t, wedgeStart(i), wedgeStart(i) + WEDGE_DUR));
+      if (p <= 0) continue;
+      const a0 = slot * (Math.PI * 2 / WEDGES) - .006, a1 = (slot + 1) * (Math.PI * 2 / WEDGES) + .006, am = (a0 + a1) / 2;
+      const q = 1 - p, dist = q * IMG * .85, rot = q * (slot % 2 ? .3 : -.3);
+      ctx.save();
+      ctx.globalAlpha = clamp(p * 2.4) * L.alpha;
+      ctx.translate(SH_CENTER.x, SH_CENTER.y); ctx.rotate(rot); ctx.translate(Math.cos(am) * dist, Math.sin(am) * dist); ctx.translate(-SH_CENTER.x, -SH_CENTER.y);
+      ctx.beginPath(); ctx.moveTo(SH_CENTER.x, SH_CENTER.y);
+      ctx.lineTo(SH_CENTER.x + Math.cos(a0) * R, SH_CENTER.y + Math.sin(a0) * R);
+      ctx.lineTo(SH_CENTER.x + Math.cos(am) * R * 1.2, SH_CENTER.y + Math.sin(am) * R * 1.2);
+      ctx.lineTo(SH_CENTER.x + Math.cos(a1) * R, SH_CENTER.y + Math.sin(a1) * R);
+      ctx.closePath(); ctx.clip();
+      ctx.drawImage(lv.src, 0, 0, IMG, IMG);
+      ctx.restore();
+    }
+  }
+
+  /* ------------------------------------------- generated blades (energy FX) */
+  let blades = [], particles = [];
+  const BL = 1150;                                          // blades/particles ride along with the shard assembly
+  function buildBlades() {
+    const R = mulberry(7), base = [];
+    for (let i = 0; i < 9; i++) base.push({
+      a: -Math.PI / 2 + (i - 4) * (Math.PI / 9) + (R() - .5) * .18,
+      L: S * (.2 + R() * .3), w: S * (.022 + R() * .03), r0: S * (.05 + R() * .14),
+      far: .9 + R() * .7, spin: (R() - .5) * 1.7, t: 760 + BL + i * 22 + R() * 70,
+    });
+    blades = [];
+    base.forEach(b => {
+      blades.push(b);
+      blades.push({ ...b, a: Math.PI - b.a, spin: -b.spin });
+      blades.push({ ...b, a: b.a + Math.PI, spin: -b.spin, L: b.L * .8, r0: b.r0 * 1.1, t: b.t + 30 });
+    });
+    const P = mulberry(21); particles = [];
+    for (let i = 0; i < 64; i++) {
+      const horiz = P() > .35, kind = P();
+      particles.push({
+        x: (P() - .5) * S * 1.5, y: (P() - .5) * S * .06, vx: (P() - .5) * S * .5, vy: (P() - .5) * S * (horiz ? .35 : .7),
+        w: 2 + P() * 6, h: 1 + P() * 1.6, t0: 640 + BL + P() * 640, life: 320 + P() * 300,
+        col: kind < .42 ? INK : kind < .7 ? '168,176,190' : kind < .82 ? '0,229,255' : kind < .92 ? '255,43,214' : '42,91,255',
+        rot: horiz ? 0 : P() * Math.PI,
+      });
+    }
+  }
+  const bladeP = (b, t) => ease.outExpo(prog(t, b.t, b.t + 640));
+  const poly = pts => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); };
+
+  function glitchAmt(t, wins) {
+    let g = 0;
+    for (const [a, b, amp] of wins) if (t >= a && t <= b) {
+      g = Math.max(g, amp * Math.sin(Math.PI * prog(t, a, b)) * (hash(Math.floor(t / 16) + a) > .28 ? 1 : .45));
+    }
+    return g;
+  }
+  const GL_ENERGY = [[2160, 2235, .9], [2385, 2445, .7], [2520, 2570, .5]];
+  const GL_LOCK = [[1560, 1650, 1], [1700, 1745, .55]];
+  const GL_SNAP = [[2740, 2810, .4]];
+
+  function drawBlades(t) {
+    const a = ease.outCubic(prog(t, 1930, 2150)) * (1 - ease.inOutCubic(prog(t, 2450, 2800))) * .8;
+    if (a <= 0) return;
+    const gl = glitchAmt(t, GL_ENERGY);
+    for (const sh of blades) {
+      const p = bladeP(sh, t); if (p <= 0) continue;
+      const A_ = [[0, 0], [sh.L * .32, -sh.w], [sh.L, 0]], B_ = [[0, 0], [sh.L, 0], [sh.L * .4, sh.w * .55]];
+      const place = pp => { const q = 1 - pp; ctx.rotate(sh.a + q * sh.spin); ctx.translate(sh.r0 + q * S * sh.far, 0); };
+      if (p < .985) for (let k = 4; k >= 1; k--) {
+        const pp = bladeP(sh, t - k * 14); if (pp <= 0) continue;
+        ctx.save(); ctx.translate(cx + L.tx, cy + L.ty); place(pp);
+        ctx.globalAlpha = a * .13 * (5 - k) / 4 * (1 - p); ctx.fillStyle = '#b9c0cc'; poly(A_); ctx.fill(); poly(B_); ctx.fill(); ctx.restore();
+      }
+      ctx.save(); ctx.translate(cx + L.tx, cy + L.ty); place(p); ctx.globalAlpha = a;
+      let g = ctx.createLinearGradient(0, -sh.w, sh.L, 0); g.addColorStop(0, '#fff'); g.addColorStop(1, '#c9ced8');
+      ctx.fillStyle = g; poly(A_); ctx.fill();
+      g = ctx.createLinearGradient(0, 0, sh.L, sh.w); g.addColorStop(0, '#d9dde5'); g.addColorStop(1, '#8e96a4');
+      ctx.fillStyle = g; poly(B_); ctx.fill();
+      const outline = [[0, 0], [sh.L * .32, -sh.w], [sh.L, 0], [sh.L * .4, sh.w * .55]];
+      ctx.lineWidth = .8; ctx.strokeStyle = `rgba(${INK},.6)`; poly(outline); ctx.stroke();
+      if (gl > 0) {
+        const d = 1.4 + gl * 2.2; ctx.globalAlpha = a * gl * .75; ctx.lineWidth = 1;
+        [[-d, 0, CYAN], [d, 0, MAGENTA], [0, d * .6, BLUE]].forEach(([x, y, c]) => { ctx.save(); ctx.translate(x, y); ctx.strokeStyle = c; poly(outline); ctx.stroke(); ctx.restore(); });
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawParticles(t) {
+    for (const p of particles) {
+      const k = (t - p.t0) / p.life; if (k < 0 || k > 1) continue;
+      const e = ease.outCubic(k);
+      ctx.save(); ctx.translate(cx + p.x + p.vx * e, cy + p.y + p.vy * e); ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.sin(Math.PI * k) * .85; ctx.fillStyle = `rgb(${p.col})`; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    }
+  }
+
+  /* ------------------------------------------------------------ boot / lines */
+  function drawBoot(t) {
+    const a = ease.inCubic(prog(t, 0, 520)) * .85 + .08, fade = 1 - prog(t, 900, 1100);
+    if (fade <= 0) return;
+    const flick = .7 + .3 * hash(Math.floor(t / 38)), r = lerp(1, 2.8, ease.outCubic(prog(t, 0, 520))), off = 1.2 + prog(t, 0, 520) * 2.2;
+    ctx.save(); ctx.translate(cx, cy);
+    const al = a * flick * fade;
+    ctx.globalAlpha = al * .45;
+    [[-off, 0, CYAN], [off, 0, MAGENTA], [0, off * .7, BLUE]].forEach(([x, y, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); });
+    ctx.globalAlpha = al; ctx.fillStyle = `rgb(${INK})`; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fill();
+    const bucket = Math.floor(t / 60);
+    if (t > 150) for (let i = 0; i < 3; i++) if (hash(bucket * 3 + i) > .72) {
+      const w = 18 + hash(bucket + i * 9) * 70, y = (hash(bucket * 5 + i) - .5) * 14;
+      ctx.globalAlpha = .14 * fade * a; ctx.fillStyle = [CYAN, MAGENTA, BLUE][i % 3];
+      ctx.fillRect(-w / 2 + (hash(bucket + i) - .5) * 24, y, w, 1);
+    }
+    ctx.restore();
+  }
+  function drawDiagLine(t) {                                // thin black line draws itself diagonally across the screen
+    const p = prog(t, 250, 720); if (p <= 0) return;
+    const alpha = 1 - ease.inOutCubic(prog(t, 1000, 1350)); if (alpha <= 0) return;
+    const len = ease.outExpo(p) * Math.hypot(vw, vh) * 1.05;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(LINE_ANGLE);
+    const g = ctx.createLinearGradient(-len / 2, 0, len / 2, 0);
+    g.addColorStop(0, `rgba(${INK},0)`); g.addColorStop(.5, `rgba(${INK},${.92 * alpha})`); g.addColorStop(1, `rgba(${INK},0)`);
+    if (t > 560 && t < 640) {                               // tiny chromatic split as the pen takes over
+      ctx.globalAlpha = .5; ctx.fillStyle = CYAN; ctx.fillRect(-len / 2, -2.8, len, 1.2); ctx.fillStyle = MAGENTA; ctx.fillRect(-len / 2, 1.6, len, 1.2); ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = g; ctx.fillRect(-len / 2, -.65, len, 1.3);
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------- app init + transition */
+  function drawInit(t) {
+    const aIn = prog(t, T.ring, T.ring + 100), aOut = 1 - ease.inOutCubic(prog(t, T.out - 80, T.out + 80)), a = aIn * aOut;
+    if (a <= 0) return;
+    const R = S * .58, TAU = Math.PI * 2, top = -Math.PI / 2, t0 = T.ring;
+    ctx.save(); ctx.translate(cx, cy);
+    const draw = ease.outCubic(prog(t, t0, t0 + 340));
+    ctx.strokeStyle = `rgba(${INK},${.5 * a})`; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(0, 0, R, top, top + TAU * draw); ctx.stroke();
+    ctx.strokeStyle = `rgba(${INK},${.09 * a})`; ctx.beginPath(); ctx.arc(0, 0, R + 7, 0, TAU); ctx.stroke();
+    const th = top + ((t - t0) / 600) * TAU * 1.6;
+    ctx.strokeStyle = `rgba(${INK},${.9 * a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R + 7, th, th + .55); ctx.stroke();
+    const early = 1 - prog(t, t0, t0 + 140);
+    if (early > 0) {
+      ctx.lineWidth = 1; ctx.globalAlpha = early * .6;
+      ctx.strokeStyle = CYAN; ctx.beginPath(); ctx.arc(0, 0, R + 7, th - .05, th + .5); ctx.stroke();
+      ctx.strokeStyle = MAGENTA; ctx.beginPath(); ctx.arc(0, 0, R + 7, th + .05, th + .6); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    ctx.strokeStyle = `rgba(${INK},${.7 * a})`; ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) { ctx.save(); ctx.rotate(i * Math.PI / 2); ctx.beginPath(); ctx.moveTo(R - 5, 0); ctx.lineTo(R + 5, 0); ctx.stroke(); ctx.restore(); }
+    const y = R + Math.max(26, S * .08), active = Math.floor((t - t0 - 50) / 130) % 3;
+    for (let i = 0; i < 3; i++) {
+      const on = i === active, sz = on ? 3.6 : 2.8;
+      ctx.save(); ctx.translate((i - 1) * 18, y); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = `rgba(${INK},${(on ? .95 : .28) * a * prog(t, t0 + 50 + i * 40, t0 + 130 + i * 40)})`; ctx.fillRect(-sz, -sz, sz * 2, sz * 2); ctx.restore();
+    }
+    ctx.restore();
+  }
+  function drawTransition(t) {
+    const t0 = T.out + 20;
+    if (t < t0) return;
+    const f = Math.sin(Math.PI * prog(t, t0, t0 + 240));
+    if (f > 0) {
+      const rr = S * (.5 + .5 * f), g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr);
+      g.addColorStop(0, `rgba(255,255,255,${.95 * f})`); g.addColorStop(.55, `rgba(255,255,255,${.55 * f})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
+    }
+    const p = ease.outCubic(prog(t, t0 + 50, t0 + 550));
+    if (p > 0 && p < 1) {
+      const rad = p * Math.hypot(vw, vh) * .62, th = 120, g = ctx.createRadialGradient(cx, cy, Math.max(0, rad - th), cx, cy, rad + 6);
+      g.addColorStop(0, 'rgba(205,213,226,0)'); g.addColorStop(.88, `rgba(205,213,226,${.55 * (1 - p)})`); g.addColorStop(1, 'rgba(205,213,226,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
+    }
+  }
+
+  /* -------------------------------------------------------------- the frame */
+  function drawFrame(t) {
+    setScreen(); ctx.clearRect(0, 0, vw, vh);
+    if (t < 1150) drawBoot(t);
+    drawDiagLine(t);
+    drawParticles(t);
+    drawBlades(t);
+    emblemState(t); setE();
+    drawShardsLayer(t);                                     // only after the V is done
+    drawV(t);                                               // V sits on top of the shards
+    // subtle chromatic glitch as shards snap, then final light sweep over the whole emblem
+    glitchLayers(A.inkTints, glitchAmt(t, GL_SNAP), Math.floor(t / 32) * 5.1, 150, 1100, 9);
+    sweepBand(A.ink, prog(t, T.sweep[0], T.sweep[1]), .11, .96, -.38);
+    setScreen();
+    drawInit(t);
+    drawTransition(t);
+  }
+  function drawStatic(alpha) {                              // reduced motion: the finished emblem, simply faded in
+    setScreen(); ctx.clearRect(0, 0, vw, vh);
+    L.scale = 1; L.tx = L.ty = 0; L.alpha = alpha;
+    E = { k: S / IMG, x: cx, y: cy, pv: { x: IMG / 2, y: IMG / 2 }, zoom: 1, g: 1 };
+    setE(); ctx.globalAlpha = alpha; drawPlain(A.shards); drawPlain(A.v); ctx.globalAlpha = 1; setScreen();
+  }
+
+  /* ------------------------------------------------------------------- audio */
+  let ac = null;
+  function unlockAudio() {
+    if (!config.sound) return;
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume().catch(() => {}); } catch (e) { ac = null; }
+  }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, unlockAudio, { passive: true }));
+  function playSounds(s) {
+    if (!config.sound || !ac || ac.state !== 'running') return;
+    const now = ac.currentTime + .02, master = ac.createGain(); master.gain.value = .9; master.connect(ac.destination);
+    const tone = (at, f0, f1, dur, gain, type = 'sine') => {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = type;
+      o.frequency.setValueAtTime(f0, now + at * s); o.frequency.exponentialRampToValueAtTime(f1, now + (at + dur) * s);
+      g.gain.setValueAtTime(0, now + at * s); g.gain.linearRampToValueAtTime(gain, now + (at + dur * .2) * s); g.gain.exponentialRampToValueAtTime(.0001, now + (at + dur) * s);
+      o.connect(g); g.connect(master); o.start(now + at * s); o.stop(now + (at + dur + .05) * s);
+    };
+    const air = (at, dur, f0, f1, gain, kind = 'highpass') => {
+      const b = ac.createBuffer(1, ac.sampleRate * .6, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = b; f.type = kind;
+      f.frequency.setValueAtTime(f0, now + at * s); f.frequency.exponentialRampToValueAtTime(f1, now + (at + dur) * s);
+      g.gain.setValueAtTime(0, now + at * s); g.gain.linearRampToValueAtTime(gain, now + (at + dur * .3) * s); g.gain.exponentialRampToValueAtTime(.0001, now + (at + dur) * s);
+      src.connect(f); f.connect(g); g.connect(master); src.start(now + at * s); src.stop(now + (at + dur + .05) * s);
+    };
+    tone(0, 240, 640, .3, .018);                        // boot blip
+    air(.27, .4, 2500, 9000, .016);                     // diagonal line
+    tone(.5, 700, 2200, .85, .007, 'triangle');         // pen stroke
+    tone(1.56, 110, 48, .42, .06);                      // V locks
+    tone(1.58, 1760, 1760, .2, .008, 'triangle');
+    air(1.9, .8, 1500, 9000, .012);                     // shards slide in
+    air(2.8, .32, 3000, 10000, .012);                   // final sweep
+    [2.85, 2.98, 3.11].forEach((a, i) => tone(a, 1200 + i * 220, 1200 + i * 220, .06, .006, 'square'));
+    air(3.32, .5, 800, 120, .02, 'lowpass');            // transition whoosh
+  }
+
+  /* -------------------------------------------------------------- app reveal */
+  let fadeEls = [], riseEls = [];
+  function collectApp() {
+    fadeEls = Array.from(document.querySelectorAll('[data-intro-fade]'));
+    riseEls = Array.from(document.querySelectorAll('[data-intro-rise]'));
+    if (!fadeEls.length && !riseEls.length && $app) riseEls = [$app];
+  }
+  function setApp(e, reduced) {
+    for (const el of fadeEls) el.style.opacity = e;
+    for (const el of riseEls) { el.style.opacity = e; el.style.transform = reduced || e >= 1 ? '' : `translate3d(0,${((1 - e) * 28).toFixed(2)}px,0)`; }
+  }
+  function clearApp() { for (const el of fadeEls.concat(riseEls)) { el.style.opacity = ''; el.style.transform = ''; } }
+
+  /* ----------------------------------------------------------------- runtime */
+  let raf = 0, startTime = 0, failsafe = 0, running = false, reduced = false, runId = 0;
+
+  function renderAt(t) {
+    if (reduced) {
+      const o = 1 - ease.inOutCubic(prog(t, 800, REDUCED_END));
+      drawStatic(prog(t, 0, 300));
+      $intro.style.opacity = o.toFixed(3); setApp(1 - o, true);
+    } else {
+      updatePlacement(t); drawFrame(t);
+      const e = ease.inOutCubic(prog(t, T.out + 280, T.end));
+      $intro.style.opacity = (1 - e).toFixed(3); setApp(e, false);
+    }
+  }
+  function frame(now) {
+    if (!running) return;
+    const t = (now - startTime) / slow;
+    if (t >= (reduced ? REDUCED_END : T.end)) { finish(); return; }
+    renderAt(t);
+    raf = requestAnimationFrame(frame);
+  }
+  function reset() {
+    cancelAnimationFrame(raf); clearTimeout(failsafe);
+    target = undefined; L.scale = 1; L.tx = L.ty = 0; L.alpha = 1;
+    $intro.style.opacity = '1';
+    if ($canvas.width) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, $canvas.width, $canvas.height); }
+  }
+  function finish() {
+    running = false; runId++;
+    cancelAnimationFrame(raf); clearTimeout(failsafe);
+    $intro.hidden = true; clearApp();
+    root.classList.remove('intro-running');
+    if ($app) { $app.removeAttribute('aria-hidden'); $app.inert = false; }
+    document.dispatchEvent(new CustomEvent('vintro:complete'));
+  }
+  function play() {
+    const my = ++runId;
+    reset(); reduced = !!reducedMQ.matches; collectApp(); layout();
+    $intro.hidden = false; root.classList.add('intro-running');
+    if ($app) { $app.setAttribute('aria-hidden', 'true'); $app.inert = true; }
+    setApp(0, reduced); running = true;
+    loadAssets().then(() => {
+      if (my !== runId) return;
+      if (!A.ok) { finish(); return; }                     // assets missing: never block the app
+      layout();
+      if (!reduced) playSounds(slow);
+      startTime = performance.now();
+      failsafe = setTimeout(finish, (reduced ? REDUCED_END : T.end) * slow + 2500);
+      raf = requestAnimationFrame(frame);
+    });
+  }
+  async function seek(t) {                                  // testing: draw one static frame
+    ++runId; running = false; reset(); reduced = false; collectApp(); layout();
+    await loadAssets(); layout();
+    $intro.hidden = false; root.classList.add('intro-running'); target = undefined;
+    renderAt(t);
+  }
+
+  let rz = 0;
+  window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (running) { layout(); target = undefined; } }); });
+  window.addEventListener('orientationchange', () => { if (running) setTimeout(() => { layout(); target = undefined; }, 200); });
+  window.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (/INPUT|TEXTAREA|SELECT/.test(tag) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape' && running) finish();
+  });
+
+  window.VIntro = { play, replay: play, skip: finish, seek, config, T, get running() { return running; } };
+
+  if (params.get('intro') === 'off') { if ($app) $app.removeAttribute('aria-hidden'); $intro.hidden = true; }
+  else if (config.auto) play();
+})();
+</script>
+</body>
+</html>
